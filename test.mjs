@@ -1,0 +1,73 @@
+import {create,processMove,view,score} from './engine.mjs'
+import assert from 'node:assert/strict'
+for(let [n,h] of ['AS KD QD 8S 3C','AS AH QD 8S 3C','AS AH QD QS 3C','AS AH AD QS 3C','AS 2H 3D 4S 5C','AS JS QS 9S 3S','AS AH AD KS KC','AS AH AD AC KC','9S TS JS QS KS','TS JS QS KS AS'].entries())assert.equal(score(h.split(' '))[0],String(n))
+let g=create('a',{name:'Ana',mode:'magic'})
+const move=(id,op,d={})=>{if(processMove(g,id,{op,version:g.version,...d}))g.version++}
+move('b','join',{name:'Bob'})
+assert.throws(()=>move('b','bot'))
+move('a','bot');move('a','remove',{n:2});move('a','bot')
+move('a','start')
+assert.deepEqual(view(g,'b').p[0].h,['?','?'])
+move('a','power',{n:2});assert.equal(view(g,'b').p[0].peek,'')
+assert.throws(()=>move('a','power',{n:0}))
+move('a','call');move('b','call');g.due=0;move('b','tick')
+for(let k=0;k<400;k++){
+ g=create('a',{name:'A',mode:'magic'})
+ let n=2+k%5
+ for(let j=1;j<n;j++)move('a','bot')
+ for(let p of g.p)p.chips=Math.ceil(Math.random()*1000)
+ let sum=g.p.reduce((s,p)=>s+p.chips,0)
+ move('a','start')
+ for(let z=0;g.turn>=0;z++){
+ assert(z<200)
+ let p=g.p[g.turn],l=view(g,p.id).limits
+ if(p.bot){g.due=0;move('a','tick')}
+ else if(l.raise&&Math.random()<.38)move('a','raise',{n:Math.random()<.5?l.max:l.min})
+ else move('a',Math.random()<.17?'fold':'call')
+ }
+ assert.equal(g.p.reduce((s,p)=>s+p.chips,0),sum)
+}
+g=create('a',{name:'A'});move('b','join',{name:'B'});move('c','join',{name:'C'})
+g.p[0].chips=50;g.p[1].chips=150;g.p[2].chips=200;move('a','start')
+g.p[0].h=['AS','AD'];g.p[1].h=['KH','KD'];g.p[2].h=['QH','QD'];g.deck=['2S','4D','5C','8S','9H']
+move('a','raise',{n:50});move('b','raise',{n:150});move('c','call')
+assert.deepEqual(g.p.map(p=>p.chips),[150,200,50])
+g=create('a',{name:'A'});move('b','join',{name:'B'});move('a','start');g.deck=['AS','KS','QS','JS','TS']
+while(g.turn>=0)move(g.p[g.turn].id,'call')
+assert.deepEqual(g.p.map(p=>p.chips),[1000,1000])
+console.log('OK: 400 hands, ranking, privacy, bot permissions, tie and side pot')
+
+process.env.TESTING='1'
+const {DB}=await import('./local.mjs')
+const {default:worker}=await import('./dist/server/index.js')
+let room,rev
+async function post(id,op,data={}){
+ const res=await worker.fetch(new Request('https://example.org/api',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({id,room,op,version:rev,...data})}),{DB})
+ let x=await res.json();assert(!x.error,x.error);room=x.room;rev=x.version;return x
+}
+let one=crypto.randomUUID(),two=crypto.randomUUID()
+await post(one,'create',{name:'A'})
+await post(two,'join',{name:'B'})
+await post(one,'bot')
+let a=await post(one,'start'),b=await post(two,'poll')
+assert.equal(a.p.length,3);assert.equal(b.p[0].h[0],'?');assert.equal(a.p[1].h[0],'?')
+console.log('OK: Worker + SQLite, two sessions and a bot')
+import {describe} from './engine.mjs'
+for(let [cards,expected] of [['AH AC 3C 4H 7S 8S 9D','AH AC'],['AS KH QD 7C 3D','AS'],['AS AH 7S 7H 3C','AS AH 7S 7H'],['AS 2C 3D 4S 5S 9D KD','AS 2C 3D 4S 5S'],['AD KD JD TD 8D 6D 3H','AD KD JD TD 8D']]){
+assert.deepEqual(describe(cards.split(' ')).hits,expected.split(' '))
+}
+for(let n=0;n<=8;n++){
+ g=create('a',{name:'A',mode:'magic'});move('b','join',{name:'B'})
+ let cfg={stack:3000,sb:15,bb:35,seconds:25}
+ assert.throws(()=>move('b','settings',cfg));assert.throws(()=>move('a','settings',{...cfg,sb:35}))
+ move('a','settings',cfg);move('a','start')
+ assert.equal(g.p[0].chips,2985);assert.equal(g.p[1].chips,2965)
+ let time=g.deadline
+ move('a','power',{n,target:1})
+ assert.equal(g.deadline-time,n===7?30000:0)
+ assert.throws(()=>move('a','power',{n:6}))
+ assert(!view(g,'b').p[0].info);assert(!view(g,'b').p[0].peek)
+ if(n===6){move('a','call');assert.throws(()=>move('b','power',{n:3,target:0}))}
+ g.deadline=0;move('a','tick');assert(g.turn===-1||g.board.length)
+}
+console.log('OK: lobby, privacy, highlights, timers and powers')

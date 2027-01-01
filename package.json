@@ -1,0 +1,2 @@
+{"type":"module","scripts":{"start":"node build.mjs && node local.mjs","test":"node build.mjs && node test.mjs"}}
+
