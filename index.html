@@ -30,6 +30,7 @@ h1,h2,p{margin:0}h1{font:italic 1000 clamp(43px,10.6vw,76px)/.99 Georgia;letter-
 @media(max-width:650px){.prize{padding:12px 8px}.award b{font-size:17px}.prize small{font-size:13px}.myperks{gap:2px 7px}.myperks span{font-size:13px}}
 .ranklink{color:#ffdb88;border-color:#ffdb8866}.ranktabs{margin:15px auto 22px}.ranktabs button{flex:1}.standing{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:6px;align-items:center;background:#ffffff08;border:1px solid #ffffff17;border-radius:15px;padding:13px;margin:8px 0}.standing small{display:block;font-size:13px}.standing div{overflow-wrap:anywhere}.standing.first{background:#ffcc5220;border-color:#ffd47588;color:#ffde8e}.standing strong{font:italic bold 23px Georgia}.standing>b{white-space:nowrap}#ranking details{margin-top:20px}
 @media(max-width:430px){.hubtheme header{justify-content:center;gap:10px}.hubtheme header .row button{font-size:13px;padding:8px}.ranktabs button{font-size:14px}}
+.profileLink{display:inline-flex;align-items:center;gap:9px}.profileLink img{height:28px;width:28px}.hubtheme header .row{flex-wrap:wrap}@media(max-width:600px){.hubtheme header{justify-content:center}.hubtheme header .row{justify-content:center}.hubtheme header .row button{padding:8px;font-size:12px}.profileLink img{height:22px;width:22px}}
 </style><body><div id="app"></div><dialog id="modal"></dialog><div id="toast"></div>
 <template id="illustration"><svg class="art" viewBox="0 0 460 260" xmlns="http://www.w3.org/2000/svg">
 <defs>
@@ -114,12 +115,60 @@ function home(){
  ${button('＋ &nbsp; Criar mesa','setup(false)','primary')}${button('Entrar com código','setup(true)','secondary')}${button('Jogar com bots','setup(false,true)','link lime')}
  </div>`)
 }
+function photoKey(name){return 'res.avatar.v1.'+identity(name)}
+function storedPhoto(name){
+ if(!name?.trim())return ''
+ try{
+ const pic=localStorage.getItem(photoKey(name))||''
+ return pic.length<=20000&&/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+={0,2}$/.test(pic)?pic:''
+ }catch{return ''}
+}
+function savePortrait(name,pic){
+ try{
+ if(pic)localStorage.setItem(photoKey(name),pic)
+ else localStorage.removeItem(photoKey(name))
+ return true
+ }catch{return false}
+}
+let activePhotoName=''
+function loadPortrait(name){
+ activePhotoName=identity(name)
+ sourceImage=null
+ portrait=storedPhoto(name)
+}
+function changeNickname(name){
+ if(activePhotoName===identity(name))return
+ if(sourceImage&&!$('#cropper').hidden){activePhotoName=identity(name);return}
+ loadPortrait(name)
+ $('.picker').outerHTML=portraitPicker()
+}
+function nickField(){
+ return `<label>Seu apelido<input id="name" required maxlength="15" placeholder="Como te chamam?" oninput="changeNickname(this.value)" value="${esc(localStorage.nickRes||'')}"></label>`
+}
+function myProfile(){
+ loadPortrait(localStorage.nickRes||'')
+ dialog('Meu perfil',`<form onsubmit="event.preventDefault();saveProfile()">${nickField()}${portraitPicker()}<button class="primary">Salvar perfil</button></form>`)
+}
+function saveProfile(){
+ const name=$('#name').value.trim()
+ if(!name){$('#msg').textContent='Digite seu apelido.';return}
+ changeNickname(name)
+ if(!savePortrait(name,portrait)){$('#msg').textContent='Não foi possível salvar neste navegador. Verifique o espaço disponível.';return}
+ localStorage.nickRes=name
+ uid=sessionStorage.uidRes=playerId(name)
+ modal.close();hub();toast('Perfil salvo neste navegador')
+}
+function profileButton(){
+ const name=localStorage.nickRes||'',pic=storedPhoto(name)
+ return `<button class="profileLink" onclick="myProfile()">${pic?'<img alt="" class="avatar grad" src="'+pic+'">':''}<span>Meu perfil</span></button>`
+}
 function setup(join,solo=false,room=''){
- portrait='';sourceImage=null
- dialog(join?'Entrar com código':gamePage==='mystery'?'Criar sala':solo?'Jogar com bots':'Criar mesa',`<form onsubmit="event.preventDefault();enter(${join},${solo})"><label>Seu apelido<input id="name" required maxlength="15" placeholder="Como te chamam?" value="${esc(localStorage.nickRes||'')}"></label>${portraitPicker()}${join?`<label>Código da mesa<input required id="room" maxlength="7" autocapitalize="characters" placeholder="7 caracteres" value="${esc(room)}"></label>`:`<p>${gamePage==='mystery'?'Resenha Ou Morte!':magic?'✦ Com poderes':'♠ Clássico'} · ${solo?'Você e 3 bots':'Até 7 jogadores'}</p>`}<button class="primary">${join?'Entrar':solo?'Começar':gamePage==='mystery'?'Criar sala':'Criar mesa'}</button></form>`)
+ loadPortrait(localStorage.nickRes||'')
+ dialog(join?'Entrar com código':gamePage==='mystery'?'Criar sala':solo?'Jogar com bots':'Criar mesa',`<form onsubmit="event.preventDefault();enter(${join},${solo})">${nickField()}${portraitPicker()}${join?`<label>Código da mesa<input required id="room" maxlength="7" autocapitalize="characters" placeholder="7 caracteres" value="${esc(room)}"></label>`:`<p>${gamePage==='mystery'?'Resenha Ou Morte!':magic?'✦ Com poderes':'♠ Clássico'} · ${solo?'Você e 3 bots':'Até 7 jogadores'}</p>`}<button class="primary">${join?'Entrar':solo?'Começar':gamePage==='mystery'?'Criar sala':'Criar mesa'}</button></form>`)
 }
 function enter(join,solo){
  let name=$('#name').value.trim();if(!name)return
+ changeNickname(name)
  localStorage.nickRes=name
  uid=sessionStorage.uidRes=playerId(name)
  if(join){
@@ -149,6 +198,12 @@ async function send(op,data={}){
  g=x;stamp=Date.now()
  localStorage['seat:'+g.room+':'+g.p[g.i].name]=uid
  localStorage[identity(g.p[g.i].name)]=uid
+ if(['create','join','photo'].includes(op)){
+ const who=g.p[g.i]
+ if(!savePortrait(who.name,data.photo||''))toast('A foto não foi salva neste dispositivo. Verifique o espaço disponível.')
+ else if(op==='photo')toast(data.photo?'Foto salva neste navegador':'Foto removida')
+ if(op==='join'&&!data.photo&&who.photo)setTimeout(()=>{if(g?.room===x.room)send('photo',{photo:''})},0)
+ }
  if(finalNow||op==='join'||op==='create'||(x.closed&&redraw)||x.result&&op==='tick'&&redraw)syncScores().catch(()=>{})
  if(location.hash!=='#'+g.room)history.replaceState(null,'','#'+g.room)
  if(redraw)render();tickClock();if(finalNow)$('#outcome')?.scrollIntoView({block:'nearest'});if(op==='start'&&modal.open)modal.close()
@@ -168,7 +223,7 @@ let portrait='',sourceImage=null,focusX=.5,focusY=.5
 function portraitPicker(){
  return `<div class="picker"><div class="row"><div id="preview">${portrait?'<img alt="Minha foto" src="'+portrait+'">':'♠'}</div><div><label class="pick" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();$('#imageFile').click()}">Escolher foto<input id="imageFile" hidden type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" onchange="choosePhoto(this)"></label><button type="button" class="link" id="clearPic" ${portrait?'':'hidden'} onclick="clearPhoto()">Remover</button></div></div>
  <div id="cropper" hidden><small>Toque no seu rosto e ajuste o zoom.</small><div class="source"><img id="sourcePic" alt="Foto para recortar" onclick="moveFocus(event)"><div id="aim"></div></div><label>Zoom<input type="range" id="zoomPic" min="1" max="10" step=".05" value="1" oninput="drawPhoto()"></label></div>
- <small>Opcional. Só a miniatura vai para os participantes da mesa.</small></div>`
+ <small>A miniatura fica salva neste navegador com seu apelido e aparece nas salas que você entrar.</small></div>`
 }
 function clearPhoto(){
  portrait='';sourceImage=null;$('#imageFile').value='';$('#cropper').hidden=true;$('#preview').textContent='♠';$('#clearPic').hidden=true
@@ -392,7 +447,7 @@ function nocturne(){
 }
 function hub(){
  gamePage='hub';document.body.className='hubtheme'
- app.innerHTML=`<header><b><span>♠</span> Resenhudos</b><div class="row">${button('♛ Ranking da Resenha','ranking()','ranklink')}${button('Entrar com código','setup(true)')}</div></header><main><section class="collection">
+ app.innerHTML=`<header><b><span>♠</span> Resenhudos</b><div class="row">${profileButton()}${button('♛ Ranking da Resenha','ranking()','ranklink')}${button('Entrar com código','setup(true)')}</div></header><main><section class="collection">
  <h1>Qual vai ser hoje?</h1><p class="subline">Escolha um jogo e chame algum resenhudo.</p>
  <div class="shelf">
  <button class="cover" onclick="pokerPage()"><div class="drawing">${$('#illustration').innerHTML}</div><div class="copy"><small>2 a 7 jogadores · Com bots</small><h2>Poker Club</h2><span>Texas Hold’em clássico ou com poderes.</span><strong>Jogar poker</strong></div></button>
