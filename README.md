@@ -31,3 +31,6 @@ Escolha o jogo na sala de jogos e crie uma sala. De duas a sete pessoas entram e
 
 ## Resultado e saída
 Ao fim da mão, a mesa mostra fichas recebidas, lucro ou perda, empates e potes laterais. Cartas vencedoras em disputa são abertas. Quem ganhou sem disputa, perdeu ou desistiu pode mostrar ou ocultar as cartas em até dez segundos. O padrão é ocultar. Desistir continua na sala. Sair da mesa encerra a sessão do jogador, deixa o valor já apostado no pote e mantém eventuais apostas all-in na disputa.
+
+## Ranking da turma
+As mãos com dois humanos ou mais valem 3 pontos para o vencedor individual do principal ou 1 por empate ou vitória só em lateral. Casos resolvidos valem de 1 a 3 por integrante presente do início ao fim. O painel agrega as partidas de jogadores conectados por jogos em comum, a partir da publicação dessa versão. Cada perfil é ligado ao apelido e ao navegador. Resultados assinados são guardados nos navegadores para reenvio depois de reinícios. Mantenha RANK_SIGNING_KEY estável e privada no servidor. Sem essa variável, a chave temporária muda a cada execução. As fotos não entram no ranking.

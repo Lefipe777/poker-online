@@ -28,6 +28,8 @@ h1,h2,p{margin:0}h1{font:italic 1000 clamp(43px,10.6vw,76px)/.99 Georgia;letter-
 @media(max-width:760px){.caseLayout{grid-template-columns:1fr;gap:12px}.shelf{grid-template-columns:1fr;gap:16px}.cover{flex-direction:row;align-items:center;border-radius:21px}.drawing{padding:4px;width:38%}.drawing .art{height:auto}.copy{padding:20px 12px 20px 5px}.copy h2{font-size:clamp(23px,5.7vw,34px)}.copy small{font-size:12px}.copy>span{font-size:14px;margin-bottom:12px}.copy strong{padding:11px;font-size:14px}.collection{max-width:510px;margin:10px auto}.collection h1{font-size:clamp(32px,8vw,42px)}.subline{font-size:14px;margin-bottom:20px}.nighttheme header b{font-size:17px}.hubtheme header button{font-size:13px;padding:9px}.casefile .row button{font-size:14px}.casefile .story{font-size:20px}}.champion{border-color:#ffce68;box-shadow:0 0 24px #ffcb544d;background:#32301e}.champion .win{color:#ffe2a0;font-weight:800}
 .prize{width:min(710px,100%);margin:16px auto 0;padding:15px 18px;border-radius:22px;background:radial-gradient(ellipse at top,#5b4b26,#212b20 74%);border:1px solid #e4bd66;box-shadow:0 6px 22px #0003;color:#fff4ce}.victory small,.victory h2{color:#ffdb7e}.victory small{font-weight:800;letter-spacing:2px}.victory h2{font-size:clamp(27px,5vw,39px);overflow-wrap:anywhere}.victory strong{font-size:14px}.awards{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:10px 0}.award{display:flex;gap:5px 13px;justify-content:center;align-items:center;flex-wrap:wrap}.award b{color:#fff7c9;font-size:19px}.award span{color:#ffe193;font-weight:700}.prize small{color:#e2dbbc}.pots{font-size:14px;margin:6px}.prize #choice:not(:empty){margin-top:12px;border-top:1px solid #ffffff25;padding-top:10px}.prize #choice .row{margin-bottom:8px}.endNav{margin:12px 0}.myperks,.magicNote{font-size:14px;color:#e4c4ff;margin:11px auto;line-height:1.55}.myperks{display:flex;align-items:center;gap:4px 12px;justify-content:center;flex-wrap:wrap}.myperks b{border-radius:10px;padding:3px 8px;background:#51366a}.powergrid:has(section:only-child){grid-template-columns:1fr}.powergrid section:only-child{padding:18px;gap:14px}
 @media(max-width:650px){.prize{padding:12px 8px}.award b{font-size:17px}.prize small{font-size:13px}.myperks{gap:2px 7px}.myperks span{font-size:13px}}
+.ranklink{color:#ffdb88;border-color:#ffdb8866}.ranktabs{margin:15px auto 22px}.ranktabs button{flex:1}.standing{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:6px;align-items:center;background:#ffffff08;border:1px solid #ffffff17;border-radius:15px;padding:13px;margin:8px 0}.standing small{display:block;font-size:13px}.standing div{overflow-wrap:anywhere}.standing.first{background:#ffcc5220;border-color:#ffd47588;color:#ffde8e}.standing strong{font:italic bold 23px Georgia}.standing>b{white-space:nowrap}#ranking details{margin-top:20px}
+@media(max-width:430px){.hubtheme header{justify-content:center;gap:10px}.hubtheme header .row button{font-size:13px;padding:8px}.ranktabs button{font-size:14px}}
 </style><body><div id="app"></div><dialog id="modal"></dialog><div id="toast"></div>
 <template id="illustration"><svg class="art" viewBox="0 0 460 260" xmlns="http://www.w3.org/2000/svg">
 <defs>
@@ -55,7 +57,49 @@ h1,h2,p{margin:0}h1{font:italic 1000 clamp(43px,10.6vw,76px)/.99 Georgia;letter-
 <script>
 const $=s=>document.querySelector(s),app=$('#app'),modal=$('#modal'),suits={H:'♥',D:'♦',S:'♠',C:'♣'},esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 let g,magic=false,busy=false,timer,stamp=0
-let uid=sessionStorage.uidRes||=crypto.randomUUID?.()||'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g,()=>Math.floor(Math.random()*16).toString(16))
+let scoreRows=[],cacheProblem=false
+function identity(name){return 'res.profile.'+name.trim().toLocaleLowerCase('pt-BR')}
+function playerId(name){
+ const key=identity(name)
+ return localStorage[key]||=crypto.randomUUID?.()||'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g,()=>Math.floor(Math.random()*16).toString(16))
+}
+async function syncScores(){
+ const who=uid,read=()=>JSON.parse(localStorage.resResults||'[]')
+ const post=async data=>{
+ const r=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op:'rank',id:who,...data}),signal:AbortSignal.timeout(15000)})
+ const x=await r.json()
+ if(x.error)throw Error(x.error)
+ return x
+ }
+ let saved=read()
+ for(let i=0;i<saved.length;i+=60)await post({restore:saved.slice(i,i+60),uploadOnly:true})
+ const {rows,history}=await post({})
+ if(who!==uid)return
+ scoreRows=rows
+ try{localStorage.resResults=JSON.stringify([...new Set([...read(),...history])]);cacheProblem=false}catch{cacheProblem=true}
+}
+function rankList(tab){
+ const root=$('#ranking')
+ if(!root)return
+ const tabs={all:'Geral',poker:'Poker',mist:'Mistérios'}
+ let scores=scoreRows.map(p=>({...p,stat:tab==='all'?p.poker.map((v,i)=>v+p.mist[i]):p[tab]})).filter(p=>p.stat[1]).sort((a,b)=>b.stat[0]-a.stat[0]||a.name.localeCompare(b.name,'pt-BR'))
+ let position=0
+ root.innerHTML=`<div class="row ranktabs">${Object.entries(tabs).map(([id,t])=>button(t,"rankList('"+id+"')",id===tab?'primary mini':'mini')).join('')}</div>
+ ${scores.length?scores.map((p,i)=>{
+ if(i===0||p.stat[0]!==scores[i-1].stat[0])position=i+1
+ let extra=tab==='all'?'Poker '+p.poker[0]+' · Mistérios '+p.mist[0]:tab==='poker'?p.stat[2]+' mãos premiadas em '+p.stat[1]:p.stat[2]+' casos resolvidos em '+p.stat[1]
+ return '<div class="standing '+(position===1?'first':'')+'"><strong>'+position+'º</strong><div><b>'+esc(p.name)+(p.mine?' (você)':'')+'</b><small>'+extra+'</small></div><b>'+p.stat[0]+' pts</b></div>'
+ }).join(''):'<p>Sem resultados aqui ainda. Termine uma mão ou um caso com pelo menos duas pessoas para marcar pontos.</p>'}
+ <details><summary>Como funciona a pontuação?</summary><p>O geral soma os dois jogos. No poker, vencer o pote principal sozinho vale 3 pontos. Empate ou vitória apenas em pote lateral vale 1 ponto, sem acumular. Treino só com bots não pontua.</p><p>Nos mistérios, quem inicia e termina o caso, incluindo o narrador, ganha de 1 a 3 pontos por acerto. Erros valem zero.</p><p>A turma reúne jogadores conectados por partidas em comum. Empatados dividem posição. Use sempre o mesmo apelido e navegador. Os resultados ficam nos navegadores e voltam ao servidor quando a turma retorna. Não há recuperação se todas as cópias forem apagadas.</p></details>
+ ${cacheProblem?'<p>Sem espaço para guardar uma cópia neste aparelho.</p>':''}`
+}
+async function ranking(){
+ dialog('Ranking da turma','<div id="ranking"><p>Atualizando pontos…</p></div>')
+ modal.style.width='min(520px,95%)'
+ try{await syncScores();rankList('all')}catch{if($('#ranking'))$('#ranking').innerHTML='<p>Não foi possível atualizar agora.</p>'+button('Tentar de novo','ranking()')}
+}
+
+let uid=localStorage.nickRes?playerId(localStorage.nickRes):sessionStorage.uidRes||=crypto.randomUUID?.()||'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g,()=>Math.floor(Math.random()*16).toString(16))
 function toast(t){clearTimeout(timer);$('#toast').textContent=t;timer=setTimeout(()=>$('#toast').textContent='',3000)}
 function button(t,fn,c=''){return `<button class="${c}" onclick="${fn}">${t}</button>`}
 function dialog(title,body){modal.style.width="";modal.innerHTML=`<div class="line"><h2>${title}</h2>${button('Fechar','modal.close()','link')}</div>${body}<p id="msg"></p>`;modal.showModal()}
@@ -77,6 +121,7 @@ function setup(join,solo=false,room=''){
 function enter(join,solo){
  let name=$('#name').value.trim();if(!name)return
  localStorage.nickRes=name
+ uid=sessionStorage.uidRes=playerId(name)
  if(join){
  const key='seat:'+$('#room').value.trim().toUpperCase()+':'+name
  if(localStorage[key])uid=sessionStorage.uidRes=localStorage[key]
@@ -103,6 +148,8 @@ async function send(op,data={}){
  if(finalNow&&modal.open)modal.close()
  g=x;stamp=Date.now()
  localStorage['seat:'+g.room+':'+g.p[g.i].name]=uid
+ localStorage[identity(g.p[g.i].name)]=uid
+ if(finalNow||op==='join'||op==='create'||(x.closed&&redraw)||x.result&&op==='tick'&&redraw)syncScores().catch(()=>{})
  if(location.hash!=='#'+g.room)history.replaceState(null,'','#'+g.room)
  if(redraw)render();tickClock();if(finalNow)$('#outcome')?.scrollIntoView({block:'nearest'});if(op==='start'&&modal.open)modal.close()
  }catch(e){let t=e.message
@@ -249,7 +296,7 @@ function render(){
  let me=g.p[g.i],l=g.limits,others=Array.from({length:g.p.length-1},(_,i)=>(i+g.i+1)%g.p.length),side=others.length>3
  let low=side?[others.shift(),g.i,others.pop()]:[g.i],done=g.turn<0
  let focus=done?g.p.find(p=>p.won&&p.show)||{}:me
- let action=done?`<div class="row endNav"><div id="nextRound"></div>${button('Jogadores','manage()')}${g.mode&&!g.i?button('Poderes','changePowers()'):''}</div>`:g.turn!==g.i?'':
+ let action=done?`<div class="row endNav"><div id="nextRound"></div>${button('♛ Ranking','ranking()','mini')}${button('Jogadores','manage()')}${g.mode&&!g.i?button('Poderes','changePowers()'):''}</div>`:g.turn!==g.i?'':
  `<p class="lime">${l.call?'Pagar '+l.call:'Pode dar mesa'}</p><div class="row">${button('Desistir',"send('fold')")}${button(l.call?'Pagar '+l.call:'Mesa',"send('call')",'primary')}${l.raise?button(g.p.some(p=>p.bet)?'Aumentar':'Apostar','bet()'):''}${g.mode&&me.energy&&me.powers.length&&unlocked(me)?button('✦ Poderes ('+me.powers.length+')','powers()','power'):''}</div>`
  shell(`<div class="tabletop"><b>${mode()}</b> · Mão ${g.hand} · ${g.cfg.sb}/${g.cfg.bb} ${button('Convidar · '+g.room,'invite()')}${button('😂','react()')}</div>
  ${done?'<div id="outcome">'+winnerPanel()+'</div>':''}<div class="felt"><div class="seats">${others.map(seat).join('')}</div>
@@ -345,7 +392,7 @@ function nocturne(){
 }
 function hub(){
  gamePage='hub';document.body.className='hubtheme'
- app.innerHTML=`<header><b><span>♠</span> Resenhudos</b>${button('Entrar com código','setup(true)')}</header><main><section class="collection">
+ app.innerHTML=`<header><b><span>♠</span> Resenhudos</b><div class="row">${button('♛ Ranking','ranking()','ranklink')}${button('Entrar com código','setup(true)')}</div></header><main><section class="collection">
  <h1>Qual vai ser hoje?</h1><p class="subline">Escolha um jogo e chame a turma.</p>
  <div class="shelf">
  <button class="cover" onclick="pokerPage()"><div class="drawing">${$('#illustration').innerHTML}</div><div class="copy"><small>2 a 7 jogadores · Com bots</small><h2>Poker Club</h2><span>Texas Hold’em clássico ou com poderes.</span><strong>Jogar poker</strong></div></button>
@@ -375,7 +422,7 @@ function renderNight(){
  let tools=''
  if(g.closed){
  tools=`<div class="solution"><b>${g.gained?'Caso resolvido · +'+g.gained+' pontos':'Mistério revelado'}</b><p>${esc(g.solution)}</p></div>
- <p>Próximo narrador · ${esc(g.p[(g.narrator+1)%g.p.length].name)}</p>${host&&g.p.length>1?button('Próximo caso','beginCase()','primary'):'<small>Aguardando a turma e o anfitrião.</small>'}`
+ ${button('♛ Ranking','ranking()','link')}<p>Próximo narrador · ${esc(g.p[(g.narrator+1)%g.p.length].name)}</p>${host&&g.p.length>1?button('Próximo caso','beginCase()','primary'):'<small>Aguardando a turma e o anfitrião.</small>'}`
  }else if(reader){
  tools=`<p>Leia o caso na call. Responda com sim, não ou irrelevante.</p><div class="solution"><small>Privado · Pause o compartilhamento de tela.</small>
  ${openSecret?'<p>'+esc(g.solution)+'</p>':''}
@@ -393,6 +440,7 @@ function renderNight(){
 }
 
 hub()
+if(localStorage.nickRes)syncScores().catch(()=>{})
 if(location.hash)setup(true,false,location.hash.slice(1))
 </script></body></html>
 
