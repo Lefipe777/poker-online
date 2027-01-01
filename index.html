@@ -31,6 +31,7 @@ h1,h2,p{margin:0}h1{font:italic 1000 clamp(43px,10.6vw,76px)/.99 Georgia;letter-
 .ranklink{color:#ffdb88;border-color:#ffdb8866}.ranktabs{margin:15px auto 22px}.ranktabs button{flex:1}.standing{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:6px;align-items:center;background:#ffffff08;border:1px solid #ffffff17;border-radius:15px;padding:13px;margin:8px 0}.standing small{display:block;font-size:13px}.standing div{overflow-wrap:anywhere}.standing.first{background:#ffcc5220;border-color:#ffd47588;color:#ffde8e}.standing strong{font:italic bold 23px Georgia}.standing>b{white-space:nowrap}#ranking details{margin-top:20px}
 @media(max-width:430px){.hubtheme header{justify-content:center;gap:10px}.hubtheme header .row button{font-size:13px;padding:8px}.ranktabs button{font-size:14px}}
 .profileLink{display:inline-flex;align-items:center;gap:9px}.profileLink img{height:28px;width:28px}.hubtheme header .row{flex-wrap:wrap}@media(max-width:600px){.hubtheme header{justify-content:center}.hubtheme header .row{justify-content:center}.hubtheme header .row button{padding:8px;font-size:12px}.profileLink img{height:22px;width:22px}}
+.chipCuts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 22px}.chipCuts button{padding:9px 2px;font-size:12px;color:#bbd2c6;line-height:1.2}.chipCuts b{display:block;font-size:18px;margin-top:3px;color:#fff4d7;overflow-wrap:anywhere}.chipCuts button[aria-pressed=true]{color:#deff78;border-color:#deff78;background:#284c30}.chipCuts button[aria-pressed=true] b{color:#deff78}.chipCuts button:only-child{grid-column:1/-1}
 </style><body><div id="app"></div><dialog id="modal"></dialog><div id="toast"></div>
 <template id="illustration"><svg class="art" viewBox="0 0 460 260" xmlns="http://www.w3.org/2000/svg">
 <defs>
@@ -363,9 +364,29 @@ function render(){
 }
 function manage(){dialog('Gerenciar mesa','<div id="management">'+management()+'</div>'+button('Convidar amigos','invite()'))}
 function react(){dialog('Resenha','<div class="row">'+['😂','🔥','🤡','😎','💀','👏'].map(emoji=>button(emoji,"send('react',{emoji:'"+emoji+"'})")).join('')+'</div>')}
+function chipPresets(min,max){
+ if(min===max)return [max]
+ const marks=[5,10,20,25,50,100,200,500,1000,2000,5000,10000,20000,50000,100000]
+ let numbers=marks.filter(v=>v>min&&v<max)
+ if(numbers.length>4){
+  const first=Math.min(numbers.length-4,Math.max(0,numbers.findIndex(v=>v>=max/20)))
+  numbers=numbers.slice(first,first+4)
+ }
+ if(numbers.length<3&&max-min>=4){
+  numbers=[1,2,3,4].map(i=>Math.round(min+(max-min)*i/5))
+ }
+ return [...new Set([min,...numbers,max])]
+}
+function adjustChips(form,value,source){
+ const {amount,slider}=form.elements
+ if(source!=='amount')amount.value=value
+ if(source!=='slider')slider.value=value
+ for(const item of form.querySelectorAll('[data-chips]'))item.setAttribute('aria-pressed',String(+item.dataset.chips===+value))
+}
 function bet(){
- let {min,max}=g.limits
- dialog('Aposta total',`<form class="action" onsubmit="event.preventDefault();send('raise',{n:+this.amount.value})"><input name="amount" type="number" required min="${min}" max="${max}" value="${min}" oninput="this.form.slider.value=this.value"><input name="slider" type="range" min="${min}" max="${max}" value="${min}" oninput="this.form.amount.value=this.value"><p>${min} a ${max} fichas, incluindo sua aposta atual.</p><button type="button" onclick="this.form.amount.value=this.form.slider.value=${max}">All-in</button><br><br><button class="primary">Confirmar aposta</button></form>`)
+ const {min,max}=g.limits
+ const cuts=chipPresets(min,max).map(v=>`<button type="button" data-chips="${v}" aria-pressed="${v===min}" onclick="adjustChips(this.form,this.dataset.chips)">${v===max?'All-in':v===min?'Mín.':'Fichas'}<b>${v.toLocaleString('pt-BR')}</b></button>`).join('')
+ dialog('Aposta total',`<form class="action" onsubmit="event.preventDefault();send('raise',{n:+this.amount.value})"><input aria-label="Total de fichas" name="amount" type="number" inputmode="numeric" required min="${min}" max="${max}" value="${min}" oninput="adjustChips(this.form,this.value,'amount')"><input aria-label="Ajustar fichas" name="slider" type="range" min="${min}" max="${max}" value="${min}" oninput="adjustChips(this.form,this.value,'slider')"><small>Valores rápidos · total com as fichas já na mesa</small><div class="chipCuts">${cuts}</div><button class="primary">Confirmar aposta</button></form>`)
 }
 const combos=[
 ['Royal flush','TS JS QS KS AS','Do 10 ao ás, todos do mesmo naipe.'],
