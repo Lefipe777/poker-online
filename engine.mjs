@@ -22,9 +22,13 @@ function add(g,id,name,bot=false,photo=''){
  requireOk(g.p.length<7,'Mesa cheia')
  name=String(name||'').trim().slice(0,15)||'Visitante'
  requireOk(!g.p.some(p=>p.name===name),'Escolha outro apelido')
- g.p.push({id,name,bot,photo:checkedPhoto(photo),chips:g.cfg.stack,h:[],bet:0,total:0,out:true})
+ g.p.push({id,name,bot,photo:checkedPhoto(photo),chips:g.cfg?.stack??0,h:[],bet:0,total:0,out:true})
 }
 export function create(id,d){
+ if(d.mode==='mystery'){
+  let game={kind:'mystery',hand:0,points:0,narrator:0,closed:false,p:[],deck:[],version:0}
+  add(game,id,d.name,false,d.photo);return game
+ }
  let g={cfg:{stack:1000,sb:10,bb:20,seconds:45},p:[],mode:d.mode==='magic',hand:0,board:[],log:[],dealer:-1,stage:'Sala',turn:-1,version:0}
  add(g,id,d.name,false,d.photo)
  if(d.solo){for(let i=0;i<3;i++)bot(g);start(g)}
@@ -104,6 +108,7 @@ function play(g,p,d){
 }
 function clock(g){g.due=Date.now()+1200;g.deadline=Date.now()+g.cfg.seconds*1000}
 export function processMove(g,id,d){
+ if(g.kind==='mystery')return mysteryMove(g,id,d)
  let me=g.p.find(p=>p.id===id),host=me===g.p[0],idle=g.turn===-1
  if(!me){requireOk(d.op==='join','Entre novamente');requireOk(idle,'Mão em andamento. Entre no intervalo.');add(g,id,d.name,false,d.photo)}
  else if(!idle&&!g.p[g.turn].bot&&Date.now()>=g.deadline){
@@ -133,6 +138,7 @@ export function processMove(g,id,d){
  if(d.op!=='power')clock(g);return true
 }
 export function view(g,id){
+ if(g.kind==='mystery')return mysteryView(g,id)
  let i=g.p.findIndex(p=>p.id===id);requireOk(i>=0,'Entre novamente')
  let {stage,hand,mode,board,log,turn,dealer,version}=g
  return {cfg:g.cfg,sb:g.sb,bb:g.bb,deadline:g.deadline,now:Date.now(),due:g.due,stage,hand,mode,board,log:log.slice(-12),turn,dealer,version,i,pot:g.p.reduce((s,p)=>s+p.total,0),limits:i===turn?limits(g,g.p[i]):{},p:g.p.map(({id,h,peek,rank,info,...p},j)=>({...p,h:i===j||p.show?h:h.map(()=>'?'),info:i===j?info:'',peek:i===j?peek:'',...((p.show||i===j)&&h.length?describe([...h,...board]):{label:'',best:[],hits:[]})}))}
@@ -152,3 +158,78 @@ export function describe(cards){
  let label=labels[type]+([0,1,2,3,6,7].includes(type)?' · '+values.map(v=>v==='T'?'10':v).join(' + '):'')
  return {best,hits,label}
 }
+
+// Última Luz — o texto da solução só sai do servidor para o narrador ou na revelação.
+const mysteries=[
+ ['O último aplauso','Fácil','Na gravação da formatura, a turma inteira aplaude. Sete minutos depois, ouvem-se os mesmos aplausos, até a mesma tosse. Dessa vez, o auditório está vazio. O vídeo não foi editado. O que aconteceu?',
+ 'O segundo som também foi ouvido por quem estava nos bastidores.','Havia duas telas no evento e uma delas estava atrasada.',
+ 'Uma TV nos bastidores transmitia a cerimônia com sete minutos de atraso. Quando a equipe abriu a porta para retirar o equipamento, o microfone ainda ligado captou os aplausos da transmissão. A câmera continuava filmando o auditório vazio.'],
+ ['O quarto 306','Médio','À meia-noite, a recepcionista de um hotel recebeu uma chamada do quarto 306. Ouviu a própria voz dizendo “Boa noite” antes de abrir a boca. Desligou e correu para avisar os hóspedes. O que estava acontecendo?',
+ 'A voz vinha de uma gravação antiga.','A gravação normalmente continuava com instruções para sair do prédio.',
+ 'Era a voz que ela gravara para o sistema de evacuação. Um hóspede ligou ao ouvir o aviso no corredor do terceiro andar. A recepcionista reconheceu o começo da gravação e percebeu que o alarme não estava tocando no térreo. Correu para avisar quem estava ali.'],
+ ['O desaparecimento de Nina','Fácil','O dono de um bar procurava Nina havia três dias. Ao ouvir um cliente pedir uma música, ele trancou o caixa, atravessou a rua e voltou com Nina no colo. O cliente nunca a tinha visto.',
+ 'O cliente ouviu a música antes de entrar no bar.','A melodia durava só quatro segundos e terminava com um assobio desafinado.',
+ 'Nina era uma calopsita que imitava a vinheta do bar, incluindo um erro no último assobio. O cliente tentou pedir a música assobiando o que ouvira na banca em frente. O dono reconheceu o erro e encontrou a ave na banca.'],
+ ['O reflexo de terça','Difícil','Uma foto tirada no sábado mostra a vitrine de uma padaria. No vidro aparece, de trás para frente, a manchete exata de um jornal que só circularia na terça. A foto é autêntica. Por que ninguém ficou surpreso?',
+ 'Não houve previsão de uma notícia futura.','O que aparece no vidro não é uma página de jornal. Pense no prédio em frente.',
+ 'Em frente ficava a gráfica de um jornal de bairro. A edição especial de aniversário, com manchete comemorativa, já estava pronta. A gráfica exibiu uma faixa com a manchete na fachada e o vidro da padaria refletiu a faixa.'],
+ ['Silêncio no andar de cima','Médio','Durante meses, Caio ouviu passos sobre o teto às 23h. Mora no último andar. Na primeira noite de silêncio, pediu ao porteiro que verificasse o apartamento térreo. Ele estava certo em se preocupar.',
+ 'Os passos eram de uma pessoa, mas ela não pisava no teto.','A ligação entre os dois apartamentos era eletrônica. Caio cuidava de alguém.',
+ 'Caio instalou, com permissão do avô, uma babá eletrônica no térreo e deixou o receptor numa prateleira junto ao teto. Sempre ouvia o avô caminhar até a cozinha às 23h para tomar água. Naquela noite o aparelho funcionava, mas o avô havia caído e precisava de ajuda.'],
+ ['O quadro roubado','Médio','O alarme da galeria disparou quando uma mulher saiu com um quadro debaixo do braço. A câmera prova que ela entrou com o mesmo quadro. Ainda assim, ela roubou uma obra da exposição. Como?',
+ 'A moldura que saiu era exatamente a mesma que entrou.','O que ela trouxe servia para esconder algo muito fino.',
+ 'Ela entrou com um quadro próprio. Durante a exposição de gravuras, escondeu uma folha original da galeria entre o fundo removível e a imagem do seu quadro. A etiqueta de segurança na gravura acionou o alarme.'],
+ ['A corrida impossível','Fácil','Davi cruzou a linha de chegada dez minutos antes do vencedor. Usava o número oficial, completou todo o percurso e não foi desclassificado. Mesmo assim, ficou em segundo na mesma prova.',
+ 'Os dois largaram em horários diferentes.','O número de peito guardava mais informações do que parecia.',
+ 'A corrida tinha largadas em ondas e classificação pelo tempo de chip. Davi largou quinze minutos antes do vencedor e chegou dez minutos antes. Seu tempo líquido foi cinco minutos maior.'],
+ ['A última sessão','Médio','O filme terminou, o público saiu e as luzes se acenderam. A câmera de segurança mostrava todas as poltronas vazias. Mesmo assim, o lanterninha contou os copos e foi procurar uma pessoa. Por quê?',
+ 'Importava a posição dos copos, não o número de ingressos.','Os funcionários do cinema tinham combinado um pedido de ajuda discreto.',
+ 'Naquela sala, três copos empilhados de cabeça para baixo no último assento eram o sinal de que um colega precisava de ajuda na saída de emergência, fora do alcance da câmera. O lanterninha achou a colega presa do outro lado da porta emperrada.'],
+ ['Dois cafés para ninguém','Fácil','Toda manhã, Lia coloca dois cafés quentes em uma mesa vazia, espera cinco minutos e joga os dois fora. Quando um deles permanece quente por mais tempo, ela manda cancelar a produção do dia.',
+ 'Lia não trabalha numa cafeteria.','O que está sendo comparado é o recipiente. Um dos dois é sempre o mesmo.',
+ 'Lia controla a qualidade numa fábrica de copos térmicos. Compara uma amostra do lote com um copo de referência. Quando o café da referência fica muito mais quente que o da amostra, o lote falhou no isolamento e a linha é interrompida.'],
+ ['O ladrão de sombras','Difícil','Um vigia percebeu que uma estátua tinha sido roubada sem olhar para ela. Na parede ainda via a sombra perfeita da estátua. Foi justamente isso que o convenceu a chamar a polícia.',
+ 'A sombra tinha o contorno correto, mas não mudou quando deveria.','O vigia estava fazendo uma ronda com uma lanterna.',
+ 'Os ladrões projetaram na parede uma silhueta fixa para enganar a câmera. Ao passar a lanterna pela posição habitual da estátua, o vigia não viu a segunda sombra móvel que sempre aparecia durante a ronda. A peça já não estava lá.']
+]
+function mysteryMove(g,id,d){
+ const me=g.p.find(p=>p.id===id),narrator=g.p[g.narrator]===me
+ if(!me){requireOk(d.op==='join'&&g.p.length,'Sala indisponível');add(g,id,d.name,false,d.photo);return true}
+ if(d.op==='tick'||d.op==='poll')return false
+ if(d.op==='join'&&!d.photo)return false
+ if(d.op==='photo'||d.op==='join'){me.photo=checkedPhoto(d.photo);return true}
+ if(d.op==='leave'){
+  const idx=g.p.indexOf(me)
+  g.p.splice(idx,1)
+  if(idx<g.narrator)g.narrator--
+  if(g.narrator>=g.p.length)g.narrator=0
+  if(narrator)for(const p of g.p)p.vote=false
+  return true
+ }
+ requireOk(d.hand===g.hand,'O caso mudou')
+ if(d.op==='begin'){
+  requireOk(g.p[0]===me&&(!g.hand||g.closed))
+  requireOk(g.p.length>=2,'Convide pelo menos mais uma pessoa')
+  if(!g.deck.length)g.deck=mysteries.map((_,i)=>i)
+  let j=random(g.deck.length)
+  if(g.deck.length>1&&g.deck[j]===g.caseId)j=(j+1)%g.deck.length
+  g.caseId=g.deck.splice(j,1)[0]
+  g.narrator=g.hand?(g.narrator+1)%g.p.length:0
+  g.hand++;g.hints=0;g.closed=false;g.gained=0
+  for(let p of g.p)p.vote=false
+ }else{
+  requireOk(g.hand&&!g.closed)
+  if(d.op==='vote'){requireOk(!narrator&&g.hints<2);me.vote=!me.vote}
+  else if(d.op==='hint'){requireOk(narrator&&g.hints<2&&d.step===g.hints);g.hints++;for(let p of g.p)p.vote=false}
+  else if(d.op==='solve'){requireOk(narrator&&typeof d.solved==='boolean');g.closed=true;g.gained=d.solved?3-g.hints:0;g.points+=g.gained}
+  else requireOk(false)
+ }
+ return true
+}
+function mysteryView(g,id){
+ let i=g.p.findIndex(p=>p.id===id);requireOk(i>=0,'Entre novamente')
+ let {hand,narrator,version,closed,points,gained,hints}=g
+ const [title,difficulty,story,h1,h2,solution]=mysteries[g.caseId]||[]
+ return {kind:'mystery',now:Date.now(),turn:-1,hand,narrator,version,closed,points,gained,hints,i,title,difficulty,story,clues:[h1,h2].slice(0,hints),solution:closed||narrator===i?solution:undefined,p:g.p.map(({name,photo,vote})=>({name,photo,vote:!!vote}))}
+}
+

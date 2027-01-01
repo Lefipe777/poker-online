@@ -13,7 +13,7 @@ if(!process.env.TESTING)http.createServer(async(req,res)=>{
   let body=''
   if(req.method==='POST'){
    req.setEncoding('utf8')
-   for await(let part of req){body+=part;if(body.length>245000){res.writeHead(413);res.end();return}}
+   for await(let part of req){body+=part;if(body.length>22528){res.writeHead(413);res.end();return}}
   }
   const request=new Request('http://localhost'+req.url,{method:req.method,headers:req.headers,body:body||undefined})
   const response=await worker.fetch(request,{DB})

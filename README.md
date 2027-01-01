@@ -25,3 +25,6 @@ Em Combinações, veja as dez categorias em ordem e exemplos. Na mesa, o contorn
 Escolha Criar mesa, informe o apelido e copie o link da sala para o grupo. Os amigos entram pelo link ou pelo código de sete caracteres. Comece depois que todos entrarem. Se a partida já começou, novos jogadores entram no intervalo entre mãos.
 
 Cada um pode enviar uma miniatura de perfil e alterá-la em Minha foto. O navegador recorta a foto antes de enviar. A miniatura fica no estado temporário da sala, visível a seus participantes. Compartilhe o convite apenas com quem deve entrar.
+
+## Resenha Ou Morte!
+Escolha o jogo na sala de jogos e crie uma sala. De duas a sete pessoas entram em uma chamada externa. O anfitrião inicia cada caso. O narrador lê o enigma e consulta a resposta sem compartilhar a tela. Os investigadores perguntam em voz alta. O narrador pode liberar duas pistas, decide se a teoria final resolve o caso e revela a resposta. O grupo ganha de um a três pontos por acerto. A narração gira a cada rodada e os dez casos saem em ordem aleatória sem repetição até acabar o baralho.

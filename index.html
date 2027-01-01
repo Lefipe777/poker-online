@@ -1,4 +1,4 @@
-<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Resenhudos • Poker Club</title>
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Resenhudos • Sala de jogos</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#071e1b;color:#fff6db;font:16px system-ui,sans-serif;min-height:100dvh;background-image:radial-gradient(ellipse at 50% 35%,#134838,transparent 69%),repeating-linear-gradient(120deg,#ffffff02 0 1px,transparent 1px 5px)}
 button,input,select{font:inherit;color:inherit;border:1px solid #ffffff36;border-radius:13px;padding:12px 16px;background:#102f29;font-weight:700;cursor:pointer;transition:.15s}button:hover{filter:brightness(1.19);transform:translateY(-1px)}button:active{transform:translateY(2px)}button:disabled{opacity:.5}button:focus-visible,input:focus{outline:2px solid #e0ff73}
@@ -19,7 +19,13 @@ h1,h2,p{margin:0}h1{font:italic 1000 clamp(43px,10.6vw,76px)/.99 Georgia;letter-
 #preview,.grad{border:3px solid #678cfe;box-shadow:0 0 0 2px #143b90;border-radius:50%;object-fit:cover;flex-shrink:0}#preview{overflow:hidden;width:66px;height:66px;font:36px/60px Georgia;background:#193770}#preview img{width:100%;height:100%;display:block}.source{margin:10px auto;position:relative;width:fit-content;max-width:100%;overflow:hidden;border-radius:10px}.source img{display:block;max-width:100%;max-height:26vh;cursor:crosshair}#aim{position:absolute;border:2px solid #dfff72;box-shadow:0 0 0 500px #001a1680;border-radius:50%;pointer-events:none}.picker input[type=range]{margin:6px 0 9px}
 .invites{background:#173d33;margin:12px auto;padding:15px;border-radius:18px;border:1px solid #ffffff26;text-align:center}.invites p{font-size:14px;line-height:1.45;margin:9px 0 12px}.invites strong{letter-spacing:1px;color:#ddff72}.invites button{padding:11px 12px;font-size:14px}.identity{display:flex;align-items:center;gap:5px;justify-content:center}.identity .avatar{width:32px;height:32px;flex:none;font-size:17px}.identity b{min-width:0}.identity .chiprole{display:block}.person .grad{width:46px;height:46px}.person b{overflow-wrap:anywhere}.seat.current{padding-top:15px}
 @media(max-width:650px){.identity .avatar{width:24px;height:24px;font-size:14px;border-width:2px}.identity{gap:3px}.identity b{font-size:12px}.seats:has(.seat:nth-child(4)) .seat{width:24%;padding-left:0;padding-right:0}.seats:has(.seat:nth-child(4)) .identity{flex-direction:column}.felt:has(.seat:nth-child(4)){border-radius:30px}.seat.current:before{font-size:10px;padding:2px 4px}.seat small{font-size:11px}.invites button{font-size:13px}.person{padding:8px}.picker .row{gap:8px}}
-</style><body><div id="app"></div><dialog id="modal"></dialog><div id="toast"></div>
+.hubtheme{background:radial-gradient(ellipse at 25% 35%,#15392f,transparent 65%),radial-gradient(ellipse at 82% 60%,#2c203d,transparent 64%),#081718}
+.collection{max-width:920px;width:100%;margin:20px auto}.collection h1{transform:none;letter-spacing:-.055em;font-size:clamp(38px,6vw,66px);margin:0 0 12px}.subline{color:#c5d3cb;margin-bottom:30px}
+.shelf{display:grid;grid-template-columns:1fr 1fr;gap:24px}.cover{padding:0;overflow:hidden;text-align:left;border-radius:28px;background:radial-gradient(ellipse at 50% 24%,#246b4c,#103d31 60%,#0a2c24);border:1px solid #79d9a654;box-shadow:0 12px 32px #0003;display:flex;flex-direction:column;transition:transform .2s}.cover:hover{transform:translateY(-5px);filter:brightness(1.08)}.night{background:radial-gradient(ellipse at 50% 25%,#68458e,#30204b 60%,#211736);border-color:#c6a0f863}
+.drawing{width:100%;padding:18px 15px 0}.drawing .art{height:clamp(170px,29vh,275px)}.copy{display:flex;flex:1;flex-direction:column;align-items:flex-start;padding:15px 7% 7%;width:100%}.copy h2{font-size:clamp(29px,3.5vw,39px);line-height:1.1;letter-spacing:-.05em;margin:10px 0}.copy>span{font-weight:400;line-height:1.5;color:#e0e7df;margin:0 0 24px}.copy strong{border-radius:13px;display:block;text-align:center;background:#dcff72;color:#112619;width:100%;padding:14px;margin-top:auto}.cover small{color:#dfff90}.night small,.nighttheme .kicker,.nighttheme header b span,.nighttheme strong,.nighttheme .casefile>.line b{color:#ffd49e}.night strong,.nighttheme .primary{background:#ffcb91;color:#2c1633;border-color:#ffdead;box-shadow:0 3px #c27d59}
+.nighttheme{background:radial-gradient(ellipse at 46% 20%,#472c61,transparent 70%),#120e22}.nighttheme button:not(.primary):not(.link){background:#382753}.nighttheme small,.nighttheme footer{color:#d7c5e9}.nighttheme .person,.nighttheme .invites,.nighttheme dialog,.nighttheme input{background:#241935}.nighttheme .invites strong,.nighttheme .link{color:#ffcf96}.nighttheme .kicker:before,.nighttheme .kicker:after{background:#ffc38c}.intro h1{font-size:clamp(33px,8.4vw,53px);text-shadow:0 4px #170b2e}.intro p{line-height:1.6;margin-bottom:20px}.intro .art{margin-bottom:14px}
+.caseLayout{display:grid;grid-template-columns:minmax(0,1fr) 290px;align-items:start;gap:28px;max-width:990px;margin:10px auto;width:100%}.casefile{border-radius:28px;padding:clamp(18px,4vw,42px);background:linear-gradient(150deg,#493260,#241a36);border:1px solid #d9baff45;text-align:left}.casefile p{line-height:1.55;margin:15px 0}.casefile h2{font-size:clamp(30px,4.5vw,48px);margin:24px 0 12px;letter-spacing:-.045em}.casefile .story{font:clamp(20px,2vw,25px)/1.5 Georgia;margin:12px 0 26px}.casefile blockquote{margin:12px 0;padding:12px 16px;background:#15102270;border-left:3px solid #ffc586;line-height:1.5}.solution{background:#1d132f;border-radius:14px;padding:16px;margin:16px 0}.solution small{display:block}.casefile .row{justify-content:flex-start}.nighttheme .lobby{padding-bottom:16px}
+@media(max-width:760px){.caseLayout{grid-template-columns:1fr;gap:12px}.shelf{grid-template-columns:1fr;gap:16px}.cover{flex-direction:row;align-items:center;border-radius:21px}.drawing{padding:4px;width:38%}.drawing .art{height:auto}.copy{padding:20px 12px 20px 5px}.copy h2{font-size:clamp(23px,5.7vw,34px)}.copy small{font-size:12px}.copy>span{font-size:14px;margin-bottom:12px}.copy strong{padding:11px;font-size:14px}.collection{max-width:510px;margin:10px auto}.collection h1{font-size:clamp(32px,8vw,42px)}.subline{font-size:14px;margin-bottom:20px}.nighttheme header b{font-size:17px}.hubtheme header button{font-size:13px;padding:9px}.casefile .row button{font-size:14px}.casefile .story{font-size:20px}}</style><body><div id="app"></div><dialog id="modal"></dialog><div id="toast"></div>
 <template id="illustration"><svg class="art" viewBox="0 0 460 260" xmlns="http://www.w3.org/2000/svg">
 <defs>
 <g id="chip" stroke="#061b17" stroke-width="4"><ellipse cy="8" rx="38" ry="16" fill="currentColor"/><path d="M-38 0v9m76 0V0" /><ellipse rx="38" ry="16" fill="currentColor"/><ellipse rx="32" ry="12" stroke="#fff4ce" stroke-width="7" stroke-dasharray="12 14" fill="none"/><ellipse rx="23" ry="9" fill="none" stroke-width="2"/></g>
@@ -52,7 +58,7 @@ function button(t,fn,c=''){return `<button class="${c}" onclick="${fn}">${t}</bu
 function dialog(title,body){modal.style.width="";modal.innerHTML=`<div class="line"><h2>${title}</h2>${button('Fechar','modal.close()','link')}</div>${body}<p id="msg"></p>`;modal.showModal()}
 function help(){dialog('Como jogar',`<p>De 2 a 7 lugares. O anfitrião escolhe as fichas fictícias e os blinds no lobby. SB e BB marcam as apostas obrigatórias. O botão D indica quem distribui.</p><p>Faça a melhor mão de cinco cartas com suas duas cartas e as cinco da mesa. Você pode usar as duas, uma ou nenhuma das suas.</p><p>Pague a aposta, aumente ou desista. Dê mesa para passar a vez sem apostar. Ao fim do tempo, o jogo passa ou desiste por você. Quem zerar volta com o saldo inicial na mão seguinte.</p><b>Da mais forte à mais fraca</b><p>Royal flush · Straight flush · Quadra · Full house · Flush · Sequência · Trinca · Dois pares · Um par · Carta alta</p><b class="lime">Com poderes</b><p>Uma vez por mão, antes de agir, escolha uma das oito habilidades. Verde marca as cartas da combinação, azul as que completam a mão de cinco. Todos veem qual poder foi usado.</p>`)}
 function shell(content){
- app.innerHTML=`<header><b><span onclick="secretTap()" style="cursor:pointer;touch-action:manipulation;user-select:none;padding:4px">♠</span> Resenhudos</b><div class="row">${g?button('Minha foto','editPhoto()'):''}${button('Combinações','guide()')}${button('Regras','help()')}</div></header><main>${content}</main><footer><span>♣ &nbsp; Só fichas fictícias</span>${g?button('Sair da mesa','exitRoom()'):'<span>2 a 7 jogadores &nbsp; ♦</span>'}</footer>`
+ app.innerHTML=`<header><b><span>♠</span> Resenhudos</b><div class="row">${g?button('Minha foto','editPhoto()'):button('Jogos','hub()')}${button('Combinações','guide()')}${button('Regras','help()')}</div></header><main>${content}</main><footer><span>♣ &nbsp; Só fichas fictícias</span>${g?button('Sair da mesa','exitRoom()'):'<span>2 a 7 jogadores &nbsp; ♦</span>'}</footer>`
 }
 function home(){
  shell(`<div class="home">${$('#illustration').innerHTML}<h1>Resenhudos</h1><div class="kicker">POKER CLUB</div>
@@ -63,7 +69,7 @@ function home(){
 }
 function setup(join,solo=false,room=''){
  portrait='';sourceImage=null
- dialog(join?'Entrar na mesa':solo?'Jogar com bots':'Criar mesa',`<form onsubmit="event.preventDefault();enter(${join},${solo})"><label>Seu apelido<input id="name" required maxlength="15" placeholder="Como te chamam?" value="${esc(localStorage.nickRes||'')}"></label>${portraitPicker()}${join?`<label>Código da mesa<input required id="room" maxlength="7" autocapitalize="characters" placeholder="7 caracteres" value="${esc(room)}"></label>`:`<p>${magic?'✦ Com poderes':'♠ Clássico'} · ${solo?'Você e 3 bots':'Até 7 jogadores'}</p>`}<button class="primary">${join?'Entrar':solo?'Começar':'Criar mesa'}</button></form>`)
+ dialog(join?'Entrar com código':gamePage==='mystery'?'Criar sala':solo?'Jogar com bots':'Criar mesa',`<form onsubmit="event.preventDefault();enter(${join},${solo})"><label>Seu apelido<input id="name" required maxlength="15" placeholder="Como te chamam?" value="${esc(localStorage.nickRes||'')}"></label>${portraitPicker()}${join?`<label>Código da mesa<input required id="room" maxlength="7" autocapitalize="characters" placeholder="7 caracteres" value="${esc(room)}"></label>`:`<p>${gamePage==='mystery'?'Resenha Ou Morte!':magic?'✦ Com poderes':'♠ Clássico'} · ${solo?'Você e 3 bots':'Até 7 jogadores'}</p>`}<button class="primary">${join?'Entrar':solo?'Começar':gamePage==='mystery'?'Criar sala':'Criar mesa'}</button></form>`)
 }
 function enter(join,solo){
  let name=$('#name').value.trim();if(!name)return
@@ -72,7 +78,7 @@ function enter(join,solo){
  const key='seat:'+$('#room').value.trim().toUpperCase()+':'+name
  if(localStorage[key])uid=sessionStorage.uidRes=localStorage[key]
  }
- send(join?'join':'create',{name,photo:portrait,room:$('#room')?.value.trim().toUpperCase(),solo,mode:magic?'magic':'classic'})
+ send(join?'join':'create',{name,photo:portrait,room:$('#room')?.value.trim().toUpperCase(),solo,mode:gamePage==='mystery'?'mystery':magic?'magic':'classic'})
 }
 async function send(op,data={}){
  let poll=op==='tick'
@@ -89,6 +95,7 @@ async function send(op,data={}){
  if(!poll&&op!=='bot'&&op!=='remove')modal.close()
  if(g&&g.turn===g.i&&(x.hand!==g.hand||x.stage!==g.stage||x.i!==x.turn)&&modal.querySelector('.action'))modal.close()
  if(poll&&g.p.some(p=>p.emoji&&g.now-p.time<3200&&x.now-p.time>=3200))redraw=true
+ if(x.kind==='mystery'&&(!g||x.hand!==g.hand||x.narrator!==g.narrator||x.closed!==g.closed)){openSecret=false;if(modal.open)modal.close()}
  g=x;stamp=Date.now()
  localStorage['seat:'+g.room+':'+g.p[g.i].name]=uid
  if(location.hash!=='#'+g.room)history.replaceState(null,'','#'+g.room)
@@ -99,47 +106,11 @@ async function send(op,data={}){
  }finally{busy=false}
 }
 setInterval(()=>{if(g)send('tick')},1100)
-function reset(){modal.close();g=null;history.replaceState(null,'',location.pathname);home()}
+function reset(){modal.close();g=null;history.replaceState(null,'',location.pathname);hub()}
 function exitRoom(){
+ if(g.kind==='mystery')return dialog('Sair da sala?',`<p>Se você estiver narrando, a narração passa para outro participante.</p>${button('Sair',"send('leave')",'primary')}`)
  if(g.turn>=0)return dialog('Mão em curso','<p>Espere o fim da mão para liberar seu lugar. Se fechar o navegador, volte pelo mesmo link neste aparelho.</p>')
  dialog('Sair da mesa?',`<p>Você perde as fichas desta sessão. ${!g.i?'A liderança passa para o próximo amigo.':''}</p>${button('Sair', "send('leave')",'primary')}`)
-}
-let taps=0,lastTap=0
-function secretTap(){
- if(!g)return
- let now=Date.now();taps=now-lastTap>1100?1:taps+1;lastTap=now
- if(taps===5){taps=0;album(false)}
-}
-async function album(edit=false,pic){
- const room=g.room
- try{
- const res=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:uid,room,op:pic===undefined?'memory':'album',pic})})
- const data=await res.json()
- if(data.error)throw Error(data.error)
- if(g?.room!==room)return
- let content=data.pic?'<img alt="Resenhudos" src="'+data.pic+'" style="display:block;border-radius:13px;width:100%;max-height:60vh;object-fit:contain"><p style="text-align:center;color:#dfff72">Da formatura para a mesa de poker. ♠</p>':'<p>A turma ainda não escolheu uma foto.</p>'
- if(!g.i&&(edit||!data.pic))content+=`<p>Toque cinco vezes no ♠ ao lado de Resenhudos para revelar a foto. Quem entrar na sala poderá vê-la. Vale só para esta mesa.</p><label>Foto da turma<input type="file" accept="image/*" onchange="setAlbum(this)"></label>${data.pic?button('Remover foto','album(true, &quot;&quot;)','link'):''}`
- if(!g.i&&!edit&&data.pic)content+=button('Editar foto','album(true)','link')
- dialog('🎓 Resenhudos',content)
- modal.style.width='min(680px,94%)'
- if(pic!==undefined)$('#msg').textContent=pic?'Foto salva na sala!':'Foto removida.'
- }catch(e){toast(e.message)}
-}
-async function setAlbum(input){
- let file=input.files[0];if(!file)return
- let url=URL.createObjectURL(file)
- try{
- let img=new Image();img.src=url;await img.decode()
- let c=document.createElement('canvas'),scale=Math.min(1,1152/Math.max(img.naturalWidth,img.naturalHeight))
- c.width=Math.round(img.naturalWidth*scale);c.height=Math.round(img.naturalHeight*scale)
- c.getContext('2d').drawImage(img,0,0,c.width,c.height)
- let pic=c.toDataURL('image/jpeg',.82)
- for(let q=.7;pic.length>240000&&q>.1;q-=.1)pic=c.toDataURL('image/jpeg',q)
- if(!input.isConnected)return
- $('#msg').textContent='Salvando…'
- await album(true,pic)
- }catch{if(input.isConnected)$('#msg').textContent='Tente uma imagem JPG ou PNG.'}
- finally{URL.revokeObjectURL(url)}
 }
 let portrait='',sourceImage=null,focusX=.5,focusY=.5
 function portraitPicker(){
@@ -185,7 +156,7 @@ function editPhoto(){
 function avatar(p,i){
  return p.photo?'<img class="avatar grad" alt="" src="'+p.photo+'">':`<span class="avatar" style="--c:${['#dfff72','#c0a3ff','#ff886c','#6de7d3','#ffd179','#ef99bf','#89b9ff'][i]}">${['♠','♥','♣','♦','★','✦','☀'][i]}</span>`
 }
-function inviteText(){return 'Bora jogar no Resenhudos? ♠️ Abra o link e coloque seu apelido. Código da mesa: '+g.room}
+function inviteText(){if(g.kind==='mystery')return 'Resenha Ou Morte! Entrem na call e abram a sala '+g.room+'.';return 'Bora jogar no Resenhudos? ♠️ Abra o link e coloque seu apelido. Código da mesa: '+g.room}
 async function copyRoom(){
  try{await navigator.clipboard.writeText(location.href);toast('Link copiado! Cole no WhatsApp ou Discord.')}
  catch{dialog('Link da mesa','<p>Selecione o link e copie para a conversa do grupo.</p><input readonly onclick="this.select()" value="'+esc(location.href)+'">');modal.querySelector('input').select()}
@@ -196,10 +167,10 @@ async function shareRoom(){
 }
 function inviteBox(){
  return `<div class="invites"><b>Convidar amigos</b><p>Envie o link no grupo. Cada amigo abre, escolhe um apelido e toca em Entrar.</p>
- <div class="row">${button('Copiar link da mesa','copyRoom()','primary')}${navigator.share?button('Compartilhar','shareRoom()','secondary'):''}</div>
- <p>Ou envie o código <strong>${g.room}</strong> para quem já abriu o jogo.</p>${!g.i?'<small>Quando os nomes aparecerem abaixo, toque em Começar partida.</small>':''}</div>`
+ <div class="row">${button(g.kind==='mystery'?'Copiar link da sala':'Copiar link da mesa','copyRoom()','primary')}${navigator.share?button('Compartilhar','shareRoom()','secondary'):''}</div>
+ <p>Ou envie o código <strong>${g.room}</strong> para quem já abriu o jogo.</p>${!g.i&&g.kind!=='mystery'?'<small>Quando os nomes aparecerem abaixo, toque em Começar partida.</small>':''}</div>`
 }
-function invite(){dialog('Mesa '+g.room,inviteBox()+(g.turn>=0?'<p>Novos jogadores entram no intervalo entre mãos.</p>':''))}
+function invite(){dialog((g.kind==='mystery'?'Sala ':'Mesa ')+g.room,inviteBox()+(g.turn>=0?'<p>Novos jogadores entram no intervalo entre mãos.</p>':''))}
 const mode=()=>g.mode?'✦ Com poderes':'♠ Clássico'
 function management(){
  return `<div class="line"><b>Jogadores · ${g.p.length}/7</b>${!g.i&&g.p.length<7?button('＋ Adicionar bot',"send('bot')",'mini lime'):''}</div>`+g.p.map((p,i)=>`<div class="person">${avatar(p,i)}<b>${esc(p.name)} ${i===g.i?'(você)':''}<br><small>${!i?'Anfitrião':p.bot?'Bot':'Jogador'}</small></b>${!g.i&&p.bot?button('Remover',"send('remove',{n:"+i+"})",'link'):''}</div>`).join('')
@@ -219,7 +190,9 @@ function seat(i){
  <small class="${p.won?'win':''}">${p.won?'Ganhou '+p.won:p.out?'Fora':p.label||(!p.chips?'All-in':p.action||'—')}</small></div>`
 }
 function render(){
- if(!g.hand)return shell(`<div class="lobby"><small>${mode()} · Código da mesa</small><h2>${g.room}</h2>${inviteBox()}${settings()}${!g.i?button('🎓 Foto secreta da turma','album(true)','link lime'):''}${management()}<br>${startButton()}</div>`)
+ if(g.kind==='mystery')return renderNight()
+ document.body.className='';gamePage='poker'
+ if(!g.hand)return shell(`<div class="lobby"><small>${mode()} · Código da mesa</small><h2>${g.room}</h2>${inviteBox()}${settings()}${management()}<br>${startButton()}</div>`)
  let me=g.p[g.i],l=g.limits,others=Array.from({length:g.p.length-1},(_,i)=>(i+g.i+1)%g.p.length),side=others.length>3
  let low=side?[others.shift(),g.i,others.pop()]:[g.i],done=g.turn<0
  let focus=done?g.p.find(p=>p.won&&p.show)||me:me
@@ -296,7 +269,76 @@ function powers(){
  dialog('Cartas de poder','<p class="action">Escolha uma por mão. O relógio continua correndo.</p><div class="powergrid">'+items.map(([title,desc,n],i)=>`<section><b>${['⇄','♻','◉','♦','♠','◎','♜','◷'][i]} ${title}</b><small>${desc}</small><div class="row">${typeof n==='number'?button('Usar',"send('power',{n:"+n+"})",'mini'):n}</div></section>`).join('')+'</div>')
 }
 
-home()
+let gamePage='hub',openSecret=false
+function nocturne(){
+ return `<svg viewBox="0 0 420 250" class="art" aria-hidden="true">
+ <defs><linearGradient id="lilac" x2="0" y2="1"><stop stop-color="#ffdc8c"/><stop offset="1" stop-color="#fc886d"/></linearGradient>
+ <linearGradient id="ray" x2="0" y2="1"><stop stop-color="#ffcb76"/><stop offset="1" stop-color="#f68a76" stop-opacity=".04"/></linearGradient></defs>
+ <circle cx="210" cy="126" r="109" fill="none" stroke="#d5acff" opacity=".4" stroke-dasharray="2 8" stroke-width="4"/>
+ <circle cx="210" cy="126" r="99" fill="url(#lilac)"/>
+ <g fill="#332258"><path d="M66 163l61-24 35 6 50-19 37 12 80-19 38 36-9 57H77z"/>
+ <path d="M69 165V90L49 107 88 42 125 107 105 95v52m195 5V83l-18 10 35-59 36 59-17-8v80"/></g>
+ <g fill="#151329"><path d="M12 207l73-20 124-14 120 8 81 34-128 2H86z"/>
+ <path d="M130 192v-83l-21 4 64-47V38h21v13L210 39l104 74-25-4v82z" stroke="#392652" stroke-width="5"/>
+ <path d="M73 194v-31H37l28-45H51l33-54 32 54h-13l26 45H94v31m247 0v-32h31l-22-42h12l-32-63-30 63h12l-24 42h32v32"/></g>
+ <g fill="#a36acc"><path d="M145 116h29v35h-29zM246 116h29v35h-29z"/><circle cx="210" cy="85" r="12"/></g>
+ <path stroke="#151329" stroke-width="5" d="M159 113v42m-17-22h35m82-20v42m-17-22h36"/>
+ <path fill="url(#lilac)" d="M191 188v-62a19 19 0 0 1 38 0v62z"/>
+ <path fill="url(#ray)" d="M191 188h38l91 62H98z"/>
+ <g fill="#171329"><circle cx="210" cy="144" r="8"/><path d="M201 183l3-19-5 9-3-3 5-16q9-6 18 0l6 16-4 3-6-10 4 20-5 1-3-9-3 9z"/></g>
+ <path fill="#ffe0a0" d="M60 36l4-13 4 13 10 4-10 3-4 13-4-13-10-3zm293 79 4-12 4 12 11 3-11 4-4 12-4-12-11-4z"/>
+ </svg>`
+}
+function hub(){
+ gamePage='hub';document.body.className='hubtheme'
+ app.innerHTML=`<header><b><span>♠</span> Resenhudos</b>${button('Entrar com código','setup(true)')}</header><main><section class="collection">
+ <h1>Qual vai ser hoje?</h1><p class="subline">Escolha um jogo e chame a turma.</p>
+ <div class="shelf">
+ <button class="cover" onclick="pokerPage()"><div class="drawing">${$('#illustration').innerHTML}</div><div class="copy"><small>2 a 7 jogadores · Com bots</small><h2>Poker Club</h2><span>Texas Hold’em clássico ou com poderes.</span><strong>Jogar poker</strong></div></button>
+ <button class="cover night" onclick="nightPage()"><div class="drawing">${nocturne()}</div><div class="copy"><small>2 a 7 jogadores · Por voz</small><h2>Resenha Ou Morte!</h2><span>Um narrador sabe o segredo. A turma investiga na call.</span><strong>Jogar mistérios</strong></div></button>
+ </div></section></main><footer><span>Resenhudos · Sala de jogos</span></footer>`
+}
+function pokerPage(){gamePage='poker';document.body.className='';home()}
+function rulesNight(){
+ dialog('Como jogar',`<p>Entrem na mesma chamada do Discord, WhatsApp ou outro app. Deixem o áudio lá e abram o jogo aqui.</p><p>O narrador lê o caso e consulta a solução em segredo. Se estiver compartilhando a tela, pause antes de abrir a resposta.</p><p>Façam perguntas em voz alta, na ordem que quiserem. O narrador responde “sim”, “não” ou “irrelevante”. Sem precisar clicar a cada fala.</p><p>Travaram? Peçam uma pista. O narrador libera até duas para todos. Cada pista reduz em um ponto o valor inicial de três.</p><p>Contem a teoria final na call. O narrador decide se acertaram e revela o desfecho. Ao avançar, a narração passa para o próximo jogador.</p>`)
+}
+function nightShell(content){
+ document.body.className='nighttheme';gamePage='mystery'
+ app.innerHTML=`<header><b><span>☾</span> Resenha Ou Morte!</b><div class="row">${g?button('Minha foto','editPhoto()'):button('Jogos','hub()')}${button('Regras','rulesNight()')}</div></header>
+ <main>${content}</main><footer><span>Resenhudos · Joguem em call</span>${g?button('Sair da sala','exitRoom()'):''}</footer>`
+}
+function nightPage(){
+ nightShell(`<section class="home intro">${nocturne()}<h1>Resenha Ou Morte!</h1><div class="kicker">10 MISTÉRIOS</div><p>Entrem na mesma call. Um de vocês conhece a verdade. Os outros só podem fazer perguntas de sim ou não.</p>${button('Criar sala','setup(false)','primary')}${button('Entrar com código','setup(true)','secondary')}${button('Como jogar','rulesNight()','link')}</section>`)
+}
+function beginCase(){send('begin',{hand:g.hand})}
+function finishCase(){
+ dialog('Teoria final',`<p>Ouça a explicação do grupo na call. A teoria explica o essencial do caso? A resposta ficará visível para todos.</p><div class="row">${button('Acertaram · +'+(3-g.hints),"send('solve',{solved:true,hand:"+g.hand+"})",'primary')}${button('Não descobriram',"send('solve',{solved:false,hand:"+g.hand+"})")}</div>`)
+}
+function renderNight(){
+ let host=g.i===0,reader=g.i===g.narrator,requests=g.p.filter(p=>p.vote).length
+ let people=g.p.map((p,i)=>`<div class="person">${avatar(p,i)}<b>${esc(p.name)}${g.i===i?' (você)':''}<br><small>${i===g.narrator?'Narrador':p.vote?'Pediu pista':'Investigador'}${i===0?' · Anfitrião':''}</small></b></div>`).join('')
+ if(!g.hand)return nightShell(`<section class="lobby"><small>Código da sala</small><h2>${g.room}</h2>${inviteBox()}<p>Entrem na call antes de abrir o caso. ${host?'Você começa narrando.':'O anfitrião começa narrando.'}</p>${people}${host?(g.p.length>1?button('Abrir primeiro caso','beginCase()','primary'):'<p>Aguardando mais alguém…</p>'):'<p>Aguardando o anfitrião…</p>'}</section>`)
+ let tools=''
+ if(g.closed){
+ tools=`<div class="solution"><b>${g.gained?'Caso resolvido · +'+g.gained+' pontos':'Mistério revelado'}</b><p>${esc(g.solution)}</p></div>
+ <p>Próximo narrador · ${esc(g.p[(g.narrator+1)%g.p.length].name)}</p>${host&&g.p.length>1?button('Próximo caso','beginCase()','primary'):'<small>Aguardando a turma e o anfitrião.</small>'}`
+ }else if(reader){
+ tools=`<p>Leia o caso na call. Responda com sim, não ou irrelevante.</p><div class="solution"><small>Privado · Pause o compartilhamento de tela.</small>
+ ${openSecret?'<p>'+esc(g.solution)+'</p>':''}
+ ${button(openSecret?'Ocultar solução':'Ver solução em segredo','openSecret=!openSecret;renderNight()','link')}</div>
+ <div class="row">${g.hints<2?button('Liberar pista · '+requests+' pedido(s)',"send('hint',{step:g.hints,hand:g.hand})"):''}${button('Avaliar teoria final','finishCase()','primary')}</div>`
+ }else{
+ tools=`<p>Pergunte na call. Quando tiverem uma teoria, contem ao narrador.</p>
+ ${g.hints<2?button(g.p[g.i].vote?'Cancelar pedido de pista':'Pedir pista',"send('vote',{hand:g.hand})",'secondary'):'<small>As duas pistas já estão na mesa.</small>'}`
+ }
+ nightShell(`<section class="caseLayout"><article class="casefile">
+ <div class="line"><small>CASO ${g.hand} · ${g.difficulty}</small><b>${g.closed?'Fim do caso':'Vale '+(3-g.hints)+' pt'}</b></div><h2>${esc(g.title)}</h2><p class="story">${esc(g.story)}</p>
+ ${g.clues.map((c,i)=>'<blockquote><b>Pista '+(i+1)+'</b> '+esc(c)+'</blockquote>').join('')}
+ <strong>${reader?'Você é o narrador':'Narrador · '+esc(g.p[g.narrator].name)}</strong>${tools}</article>
+ <aside><div class="line"><b>Turma · ${g.points} pt</b>${button('Convidar','invite()','mini')}</div>${people}</aside></section>`)
+}
+
+hub()
 if(location.hash)setup(true,false,location.hash.slice(1))
 </script></body></html>
 
