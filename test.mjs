@@ -8,7 +8,7 @@ assert.throws(()=>move('b','bot'))
 move('a','bot');move('a','remove',{n:2});move('a','bot')
 move('a','start')
 assert.deepEqual(view(g,'b').p[0].h,['?','?'])
-move('a','power',{n:2});assert.equal(view(g,'b').p[0].peek,'')
+g.p[0].powers=[2];assert.throws(()=>move('a','power',{n:2}));assert.equal(view(g,'b').p[0].peek,'')
 assert.throws(()=>move('a','power',{n:0}))
 move('a','call');move('b','call');g.due=0;move('b','tick')
 for(let k=0;k<400;k++){
@@ -62,7 +62,8 @@ for(let n=0;n<=8;n++){
  assert.throws(()=>move('b','settings',cfg));assert.throws(()=>move('a','settings',{...cfg,sb:35}))
  move('a','settings',cfg);move('a','start')
  assert.equal(g.p[0].chips,2985);assert.equal(g.p[1].chips,2965)
- let time=g.deadline
+ move('a','call');move('b','call');move('b','call')
+ g.p[0].powers=[n===1?0:n];g.p[1].powers=[3];let time=g.deadline
  move('a','power',{n,target:1})
  assert.equal(g.deadline-time,n===7?30000:0)
  assert.throws(()=>move('a','power',{n:6}))
@@ -108,3 +109,47 @@ for(let i=0;i<10;i++){
 }
 assert.equal(cases.size,10)
 console.log('OK: ten mysteries, privacy, rotation, hints, scoring')
+
+function duo(){
+ g=create('a',{name:'A',mode:'magic'})
+ move('b','join',{name:'B'})
+}
+duo()
+let drawn=[]
+for(let h=0;h<6;h++){
+ move('a','start')
+ const m=g.p[0],v=view(g,'b').p[0]
+ drawn.push(m.powers.length)
+ assert.equal(new Set(m.powers).size,m.powers.length)
+ assert(!v.powers&&!v.schedule&&v.energy===undefined)
+ move(g.p[g.turn].id,'fold')
+ assert(!g.result.contested);assert.equal(g.result.total,20)
+ assert.equal(g.result.winners[0].net,10)
+ assert.throws(()=>move('a','start'))
+ move('b','reveal',{hand:g.hand});move('a','hide',{hand:g.hand})
+ assert.deepEqual(view(g,'a').p[1].h,g.p[1].h);assert.deepEqual(view(g,'b').p[0].h,['?','?'])
+}
+assert.deepEqual(drawn.sort(),[0,0,0,1,1,2])
+g.p[0].energy=0
+move('a','start');assert.equal(g.p[0].energy,2)
+duo()
+move('a','powerSettings',{unlock:4,powers:1})
+move('a','start');move('a','call');move('b','call')
+g.p[1].powers=[6,7]
+assert.throws(()=>move('b','power',{n:6}))
+for(let i=0;i<2;i++){move('b','call');move('a','call')}
+assert.equal(g.stage,'River')
+move('b','power',{n:6});assert.throws(()=>move('b','power',{n:6}))
+move('b','power',{n:7});assert.equal(g.p[1].energy,0)
+g.p[1].powers=[0];assert.throws(()=>move('b','power',{n:0}))
+move('b','call');move('a','call')
+for(let p of g.p)assert.equal(p.show,!!p.won)
+duo();move('c','join',{name:'C'});move('a','start');move('b','leave')
+assert.equal(g.p[g.turn].id,'a')
+move('a','leave');assert.equal(g.turn,-1);assert.equal(g.p[0].id,'c');assert.equal(g.p[0].chips,1010)
+duo();move('a','start');move('a','call');move('b','call');move('b','fold')
+g.result.until=0;assert.throws(()=>move('a','reveal',{hand:1}));move('a','start')
+console.log('OK: draw balance, energy, river, privacy, early exit and host transfer')
+
+duo();move('c','join',{name:'C'});move('a','start');move('b','leave');move('c','leave')
+assert.equal(g.result.winners[0].name,'A');assert.equal(g.p[0].chips,1030)

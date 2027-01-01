@@ -29,7 +29,7 @@ export function create(id,d){
   let game={kind:'mystery',hand:0,points:0,narrator:0,closed:false,p:[],deck:[],version:0}
   add(game,id,d.name,false,d.photo);return game
  }
- let g={cfg:{stack:1000,sb:10,bb:20,seconds:45},p:[],mode:d.mode==='magic',hand:0,board:[],log:[],dealer:-1,stage:'Sala',turn:-1,version:0}
+ let g={cfg:{stack:1000,sb:10,bb:20,seconds:45,powers:2,unlock:3},p:[],mode:d.mode==='magic',hand:0,board:[],log:[],dealer:-1,stage:'Sala',turn:-1,version:0}
  add(g,id,d.name,false,d.photo)
  if(d.solo){for(let i=0;i<3;i++)bot(g);start(g)}
  return g
@@ -44,14 +44,24 @@ function next(g,i,test){
  return -1
 }
 function pay(p,n){n=Math.min(n,p.chips);p.bet+=n;p.total+=n;p.chips-=n}
+function dealPowers(g,p){
+ if(!g.mode)return []
+ if(!p.schedule?.length){
+  p.schedule=[0,0,0,1,1,2]
+  p.energy=2
+ }
+ const offered=Math.min(p.schedule.splice(random(p.schedule.length),1)[0],g.cfg.powers)
+ const pool=[0,2,3,4,5,6,7,8]
+ return Array.from({length:offered},()=>pool.splice(random(pool.length),1)[0])
+}
 function start(g){
  requireOk(g.p.length>=2,'Adicione mais um jogador')
- g.hand++;g.log=[];g.board=[];g.deck=Array.from('SHDC').flatMap(s=>Array.from(ranks,r=>r+s))
+ g.result=null;g.hand++;g.log=[];g.board=[];g.deck=Array.from('SHDC').flatMap(s=>Array.from(ranks,r=>r+s))
  for(let i=51;i;i--){let j=random(i+1);[g.deck[i],g.deck[j]]=[g.deck[j],g.deck[i]]}
  g.dealer=next(g,g.dealer,()=>true)
  for(let p of g.p){
  if(!p.chips){p.chips=g.cfg.stack;g.log.push(p.name+' voltou com '+g.cfg.stack+' fichas')}
- Object.assign(p,{h:[g.deck.pop(),g.deck.pop()],bet:0,total:0,out:false,acted:null,used:false,shield:false,info:"",peek:'',action:'',won:0,show:false})}
+ Object.assign(p,{h:[g.deck.pop(),g.deck.pop()],bet:0,total:0,out:false,acted:null,powers:dealPowers(g,p),decision:false,shield:false,info:"",peek:'',action:'',won:0,show:false})}
  let sb=g.p.length===2?g.dealer:next(g,g.dealer,live),bb=next(g,sb,live)
  g.sb=sb;g.bb=bb;pay(g.p[sb],g.cfg.sb);pay(g.p[bb],g.cfg.bb)
  g.stage='Pré-flop';g.high=g.min=g.cfg.bb;g.turn=bb;advance(g);clock(g)
@@ -70,17 +80,58 @@ function advance(g){
 }
 function finish(g){
  let left=g.p.filter(live),order=g.p.slice(g.dealer+1).concat(g.p.slice(0,g.dealer+1))
- for(let p of left){p.show=left.length>1;p.rank=p.show?score([...p.h,...g.board]):'0'}
+ g.result={pots:[],winners:[],contested:left.length>1,until:Date.now()+10000}
+ for(let p of g.p)p.refund=0
+ for(let p of left)p.rank=left.length>1?score([...p.h,...g.board]):'0'
  let prev=0
  for(let t of [...new Set(g.p.map(p=>p.total))].sort((a,b)=>a-b)){
  if(!t)continue
  let all=order.filter(p=>p.total>=t),amount=(t-prev)*all.length;prev=t
- let eligible=all.filter(live)
- if(!eligible.length){for(let p of all)p.chips+=amount/all.length;continue}
+ let eligible=left.length===1?left:all.filter(live)
+ if(!eligible.length||(all.length===1&&live(all[0]))){for(let p of all){p.refund+=amount/all.length;p.chips+=amount/all.length}continue}
  let best=eligible.map(p=>p.rank).sort().pop(),wins=eligible.filter(p=>p.rank===best)
- wins.forEach((p,i)=>{let n=Math.floor(amount/wins.length)+(i<amount%wins.length?1:0);p.chips+=n;if(all.length>1)p.won+=n})
+ let ids=wins.map(p=>p.name)
+ let last=g.result.pots.at(-1)
+ if(last&&last.eligible===eligible.map(p=>g.p.indexOf(p)).join(','))last.amount+=amount
+ else g.result.pots.push({amount,names:ids,eligible:eligible.map(p=>g.p.indexOf(p)).join(',')})
+ wins.forEach((p,i)=>{let n=Math.floor(amount/wins.length)+(i<amount%wins.length?1:0);p.chips+=n;p.won+=n})
  }
+ for(let p of g.p){
+  p.show=!!(p.won&&left.length>1)
+  p.decision=!!(p.show||p.bot||p.departed)
+  if(p.won)g.result.winners.push({name:p.name,won:p.won,net:p.won+p.refund-p.total,label:p.show?describe([...p.h,...g.board]).label:''})
+ }
+ g.result.winners.sort((a,b)=>b.won-a.won)
+ g.result.total=g.result.pots.reduce((v,p)=>v+p.amount,0)
  g.turn=-1;g.stage='Resultado'
+ clearSeats(g)
+}
+function clearSeats(g){
+ const old=g.p
+ if(!old.some(p=>p.departed))return
+ let dealer=g.dealer
+ if(dealer>=0&&old[dealer]?.departed){
+  for(let n=0;n<old.length;n++){dealer=(dealer+old.length-1)%old.length;if(!old[dealer].departed)break}
+ }
+ const left=old.filter(p=>!p.departed)
+ const first=left.findIndex(p=>!p.bot)
+ g.p=first<0?[]:left.slice(first).concat(left.slice(0,first))
+ g.dealer=g.p.indexOf(old[dealer]);g.sb=g.p.indexOf(old[g.sb]);g.bb=g.p.indexOf(old[g.bb])
+}
+function leavePoker(g,me){
+ me.departed=true;me.photo='';me.id=null;me.decision=true
+ if(g.turn<0){clearSeats(g);return}
+ if(!g.p.some(p=>!p.bot&&!p.departed)){g.p=[];g.turn=-1;return}
+ const acting=g.p[g.turn]
+ if(active(me)){
+  me.out=true;me.action='Saiu';g.log.push(me.name+' saiu da mesa')
+  if(acting!==me)g.turn=(g.turn+g.p.length-1)%g.p.length
+  advance(g)
+  if(g.p[g.turn]!==acting)clock(g)
+ }
+}
+function waiting(g){
+ return g.result&&Date.now()<g.result.until&&g.p.some(p=>p.h.length&&!p.decision)
 }
 function limits(g,p){
  let max=p.chips+p.bet,min=Math.min(max,g.high+g.min)
@@ -89,16 +140,25 @@ function limits(g,p){
 function play(g,p,d){
  let {max,min,call,raise}=limits(g,p)
  if(d.op==='power'){
- requireOk(g.mode&&!p.used)
+ requireOk(g.board.length>=g.cfg.unlock,'Os poderes ainda estão bloqueados')
+ const token=d.n===1?0:d.n
+ requireOk(g.mode&&p.energy>0&&p.powers.includes(token),'Você não tem esse poder disponível')
  if(d.n===4){p.h=[g.deck.splice(-6,1)[0],g.deck.splice(-6,1)[0]]}
- else if(d.n===5){requireOk(g.board.length<4);p.info='Próximos naipes · '+[-1,-2].map(i=>({H:'♥',S:'♠',D:'♦',C:'♣'})[g.deck.at(i)[1]]).join(' ')}
+ else if(d.n===5&&g.board.length===5){
+ let q=g.p[d.target];requireOk(q&&q!==p&&live(q)&&!q.shield)
+ p.info=q.name+' · Naipes '+q.h.map(c=>({H:'♥',S:'♠',D:'♦',C:'♣'})[c[1]]).join(' ')
+ }
+ else if(d.n===5){p.info=(g.board.length===4?'Naipe do river · ':'Próximos naipes · ')+[-1,-2].slice(0,5-g.board.length).map(i=>({H:'♥',S:'♠',D:'♦',C:'♣'})[g.deck.at(i)[1]]).join(' ')}
  else if(d.n===6){p.shield=true}
  else if(d.n===7){g.deadline+=30000}
  else if(d.n===8){let q=g.p[d.target];requireOk(q&&q!==p&&live(q)&&!q.shield);p.info=q.name+' · '+(q.h[0][0]===q.h[1][0]?'par na mão':q.h[0][1]===q.h[1][1]?'mesmo naipe':'valores e naipes diferentes')}
- else if(d.n===2){requireOk(g.board.length<5);p.peek=g.deck.at(-1)}
+ else if(d.n===2){
+ if(g.board.length<5)p.peek=g.deck.at(-1)
+ else {let q=g.p[d.target];requireOk(q&&q!==p&&live(q)&&!q.shield);p.info=q.name+' · '+describe([...q.h,...g.board]).label.split(' · ')[0]}
+ }
  else if(d.n===3){let q=g.p[d.target];requireOk(q&&q!==p&&live(q)&&!q.shield);p.peek=q.name+' · '+q.h[random(2)]}
  else{requireOk([0,1].includes(d.n));p.h[d.n]=g.deck.splice(-6,1)[0]}
- p.used=true;g.log.push(p.name+' usou '+['Troca','Troca','Visão','Espião','Renovação','Prisma','Escudo','Tempo extra','Radar'][d.n]);return
+ p.energy--;p.powers.splice(p.powers.indexOf(token),1);g.log.push(p.name+' usou '+['Troca','Troca','Visão','Espião','Renovação','Prisma','Escudo','Tempo extra','Radar'][d.n]);return
  }
  if(d.op==='fold'){p.out=true;p.action='Desistiu'}
  else if(d.op==='call'){pay(p,call);p.action=call?'Pagou '+call:'Mesa'}
@@ -111,6 +171,13 @@ export function processMove(g,id,d){
  if(g.kind==='mystery')return mysteryMove(g,id,d)
  let me=g.p.find(p=>p.id===id),host=me===g.p[0],idle=g.turn===-1
  if(!me){requireOk(d.op==='join','Entre novamente');requireOk(idle,'Mão em andamento. Entre no intervalo.');add(g,id,d.name,false,d.photo)}
+ else if(d.op==='leave'){leavePoker(g,me);return true}
+ else if(d.op==='reveal'||d.op==='hide'){
+ requireOk(idle&&g.result&&me.h.length&&!me.decision&&g.hand===d.hand&&Date.now()<g.result.until,'Escolha encerrada')
+ me.decision=true;me.show=d.op==='reveal'
+ if(me.show)g.log.push(me.name+' mostrou as cartas')
+ return true
+ }
  else if(!idle&&!g.p[g.turn].bot&&Date.now()>=g.deadline){
  let p=g.p[g.turn];play(g,p,{op:g.high>p.bet?'fold':'call'});clock(g);return true
  }
@@ -119,20 +186,28 @@ export function processMove(g,id,d){
  else if(d.op==='tick'){
  let p=g.p[g.turn];if(!p?.bot||Date.now()<g.due)return false
  let {raise,call,min}=limits(g,p),strong=p.h[0][0]===p.h[1][0]||g.board.some(c=>p.h.some(x=>x[0]===c[0]))
- if(g.mode&&!p.used&&random(3)===0&&!strong)play(g,p,{op:'power',n:ranks.indexOf(p.h[0][0])<ranks.indexOf(p.h[1][0])?0:1})
+ const canUse=p.powers.filter(n=>n===6||(!strong&&(n===0||n===4)))
+ if(p.energy&&g.board.length>=g.cfg.unlock&&canUse.length&&random(3)===0){
+ const n=canUse[random(canUse.length)]
+ play(g,p,{op:'power',n:n===0?(ranks.indexOf(p.h[0][0])<ranks.indexOf(p.h[1][0])?0:1):n})
+ }
  else play(g,p,raise&&g.high<=3*g.cfg.bb&&random(100)<(strong?34:9)?{op:'raise',n:min}:{op:call>g.cfg.bb&&!strong&&random(100)<55?'fold':'call'})
  }
  else if(d.op==='join'||d.op==='poll')return false
- else if(d.op==='leave'&&idle){g.p.splice(g.p.indexOf(me),1);let i=g.p.findIndex(p=>!p.bot);if(i<0)g.p=[];else g.p.unshift(...g.p.splice(i,1))}
+
  else if(idle&&host){
- if(d.op==='settings'){
+ if(d.op==='powerSettings'){
+ requireOk(g.mode&&[1,2].includes(d.powers));requireOk([3,4].includes(d.unlock));g.cfg.powers=d.powers;g.cfg.unlock=d.unlock
+ }else if(d.op==='settings'){
  requireOk(!g.hand)
  let {stack,sb,bb,seconds}=d
  requireOk([stack,sb,bb,seconds].every(Number.isInteger)&&stack>=100&&stack<=10000&&bb>=5&&bb<=500&&sb>0&&sb<bb&&bb<stack&&seconds>=15&&seconds<=90,'Confira os valores. Small < big < fichas iniciais.')
- g.cfg={stack,sb,bb,seconds};for(let p of g.p)p.chips=stack
+ const powers=d.powers??g.cfg.powers
+ requireOk([1,2].includes(powers),'Quantidade de poderes inválida')
+ const unlock=d.unlock??g.cfg.unlock;requireOk([3,4].includes(unlock));g.cfg={stack,sb,bb,seconds,powers,unlock};for(let p of g.p)p.chips=stack
  }else if(d.op==='bot')bot(g)
  else if(d.op==='remove'){requireOk(g.p[d.n]?.bot);g.p.splice(d.n,1)}
- else if(d.op==='start')start(g)
+ else if(d.op==='start'){requireOk(!waiting(g),'Aguarde a decisão sobre as cartas');start(g)}
  else requireOk(false)
  }else{requireOk(g.p[g.turn]===me&&d.version===g.version,'A vez mudou');play(g,me,d)}
  if(d.op!=='power')clock(g);return true
@@ -141,7 +216,7 @@ export function view(g,id){
  if(g.kind==='mystery')return mysteryView(g,id)
  let i=g.p.findIndex(p=>p.id===id);requireOk(i>=0,'Entre novamente')
  let {stage,hand,mode,board,log,turn,dealer,version}=g
- return {cfg:g.cfg,sb:g.sb,bb:g.bb,deadline:g.deadline,now:Date.now(),due:g.due,stage,hand,mode,board,log:log.slice(-12),turn,dealer,version,i,pot:g.p.reduce((s,p)=>s+p.total,0),limits:i===turn?limits(g,g.p[i]):{},p:g.p.map(({id,h,peek,rank,info,...p},j)=>({...p,h:i===j||p.show?h:h.map(()=>'?'),info:i===j?info:'',peek:i===j?peek:'',...((p.show||i===j)&&h.length?describe([...h,...board]):{label:'',best:[],hits:[]})}))}
+ return {result:g.result,cfg:g.cfg,sb:g.sb,bb:g.bb,deadline:g.deadline,now:Date.now(),due:g.due,stage,hand,mode,board,log:log.slice(-12),turn,dealer,version,i,pot:g.p.reduce((s,p)=>s+p.total,0),limits:i===turn?limits(g,g.p[i]):{},p:g.p.map(({id,h,peek,rank,info,powers,schedule,energy,...p},j)=>({...p,powers:i===j?powers:undefined,energy:i===j?energy:undefined,remaining:i===j?schedule?.length:undefined,h:i===j||p.show?h:h.map(()=>'?'),info:i===j?info:'',peek:i===j?peek:'',...((p.show||i===j)&&h.length?describe([...h,...board]):{label:'',best:[],hits:[]})}))}
 }
 
 

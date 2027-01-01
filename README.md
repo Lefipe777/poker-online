@@ -11,7 +11,7 @@ Para hospedar, use um serviço Node com HTTPS, uma instância, Node 22.18+ e com
 ## Regras da casa
 Texas Hold'em sem limite. De 2 a 7 jogadores. Apenas fichas fictícias. O anfitrião adiciona e remove bots na sala ou em Jogadores entre mãos. Amigos entram nesses intervalos. Se o anfitrião sair pelo botão entre mãos, outro humano assume. Caso ele apenas feche a aba, deve voltar no mesmo navegador pelo código. A partida não é um torneio. Antes da primeira mão, o anfitrião define saldo (100 a 10.000), small blind, big blind (5 a 500) e tempo por vez (15 a 90 segundos). O saldo zerado é reposto na próxima mão. Não há dinheiro, compras ou prêmios.
 
-Em Com poderes, gaste uma ação especial por mão antes da aposta. Visão lê a próxima carta da mesa. Troca usa uma carta diferente da reservada para a mesa. Espião revela uma carta aleatória que o rival tinha naquele momento. Os bots também podem usar Troca.
+Em Com poderes, cada participante tem duas ativações por ciclo individual de seis mãos. Em três mãos não recebe poderes. Nas demais recebe um, um e dois em ordem aleatória, respeitando o limite do anfitrião. Novas cartas são sorteadas a cada mão, sem acumular. A energia restante acompanha o jogador até o fim do ciclo. O anfitrião escolhe se libera no flop ou turn, e o uso continua até a última ação no river. Nesse estágio, Visão indica a combinação de um rival e Prisma mostra os naipes dele. Escudo bloqueia essas leituras.
 
 ## Desenvolvimento
 JavaScript nativo. index.html contém interface e ilustração SVG. engine.mjs controla baralho, ações e potes. api.mjs valida sessões e grava o estado por versão. build.mjs gera o Worker. local.mjs adapta o Worker ao servidor Node. Após npm start ou node build.mjs, use npm test.
@@ -28,3 +28,6 @@ Cada um pode enviar uma miniatura de perfil e alterá-la em Minha foto. O navega
 
 ## Resenha Ou Morte!
 Escolha o jogo na sala de jogos e crie uma sala. De duas a sete pessoas entram em uma chamada externa. O anfitrião inicia cada caso. O narrador lê o enigma e consulta a resposta sem compartilhar a tela. Os investigadores perguntam em voz alta. O narrador pode liberar duas pistas, decide se a teoria final resolve o caso e revela a resposta. O grupo ganha de um a três pontos por acerto. A narração gira a cada rodada e os dez casos saem em ordem aleatória sem repetição até acabar o baralho.
+
+## Resultado e saída
+Ao fim da mão, a mesa mostra fichas recebidas, lucro ou perda, empates e potes laterais. Cartas vencedoras em disputa são abertas. Quem ganhou sem disputa, perdeu ou desistiu pode mostrar ou ocultar as cartas em até dez segundos. O padrão é ocultar. Desistir continua na sala. Sair da mesa encerra a sessão do jogador, deixa o valor já apostado no pote e mantém eventuais apostas all-in na disputa.
