@@ -94,7 +94,7 @@ function rankList(tab){
  ${cacheProblem?'<p>Sem espaço para guardar uma cópia neste aparelho.</p>':''}`
 }
 async function ranking(){
- dialog('Ranking da turma','<div id="ranking"><p>Atualizando pontos…</p></div>')
+ dialog('Ranking da Resenha','<div id="ranking"><p>Atualizando pontos…</p></div>')
  modal.style.width='min(520px,95%)'
  try{await syncScores();rankList('all')}catch{if($('#ranking'))$('#ranking').innerHTML='<p>Não foi possível atualizar agora.</p>'+button('Tentar de novo','ranking()')}
 }
@@ -296,7 +296,7 @@ function render(){
  let me=g.p[g.i],l=g.limits,others=Array.from({length:g.p.length-1},(_,i)=>(i+g.i+1)%g.p.length),side=others.length>3
  let low=side?[others.shift(),g.i,others.pop()]:[g.i],done=g.turn<0
  let focus=done?g.p.find(p=>p.won&&p.show)||{}:me
- let action=done?`<div class="row endNav"><div id="nextRound"></div>${button('♛ Ranking','ranking()','mini')}${button('Jogadores','manage()')}${g.mode&&!g.i?button('Poderes','changePowers()'):''}</div>`:g.turn!==g.i?'':
+ let action=done?`<div class="row endNav"><div id="nextRound"></div>${button('♛ Ranking da Resenha','ranking()','mini')}${button('Jogadores','manage()')}${g.mode&&!g.i?button('Poderes','changePowers()'):''}</div>`:g.turn!==g.i?'':
  `<p class="lime">${l.call?'Pagar '+l.call:'Pode dar mesa'}</p><div class="row">${button('Desistir',"send('fold')")}${button(l.call?'Pagar '+l.call:'Mesa',"send('call')",'primary')}${l.raise?button(g.p.some(p=>p.bet)?'Aumentar':'Apostar','bet()'):''}${g.mode&&me.energy&&me.powers.length&&unlocked(me)?button('✦ Poderes ('+me.powers.length+')','powers()','power'):''}</div>`
  shell(`<div class="tabletop"><b>${mode()}</b> · Mão ${g.hand} · ${g.cfg.sb}/${g.cfg.bb} ${button('Convidar · '+g.room,'invite()')}${button('😂','react()')}</div>
  ${done?'<div id="outcome">'+winnerPanel()+'</div>':''}<div class="felt"><div class="seats">${others.map(seat).join('')}</div>
@@ -392,7 +392,7 @@ function nocturne(){
 }
 function hub(){
  gamePage='hub';document.body.className='hubtheme'
- app.innerHTML=`<header><b><span>♠</span> Resenhudos</b><div class="row">${button('♛ Ranking','ranking()','ranklink')}${button('Entrar com código','setup(true)')}</div></header><main><section class="collection">
+ app.innerHTML=`<header><b><span>♠</span> Resenhudos</b><div class="row">${button('♛ Ranking da Resenha','ranking()','ranklink')}${button('Entrar com código','setup(true)')}</div></header><main><section class="collection">
  <h1>Qual vai ser hoje?</h1><p class="subline">Escolha um jogo e chame a turma.</p>
  <div class="shelf">
  <button class="cover" onclick="pokerPage()"><div class="drawing">${$('#illustration').innerHTML}</div><div class="copy"><small>2 a 7 jogadores · Com bots</small><h2>Poker Club</h2><span>Texas Hold’em clássico ou com poderes.</span><strong>Jogar poker</strong></div></button>
@@ -422,7 +422,7 @@ function renderNight(){
  let tools=''
  if(g.closed){
  tools=`<div class="solution"><b>${g.gained?'Caso resolvido · +'+g.gained+' pontos':'Mistério revelado'}</b><p>${esc(g.solution)}</p></div>
- ${button('♛ Ranking','ranking()','link')}<p>Próximo narrador · ${esc(g.p[(g.narrator+1)%g.p.length].name)}</p>${host&&g.p.length>1?button('Próximo caso','beginCase()','primary'):'<small>Aguardando a turma e o anfitrião.</small>'}`
+ ${button('♛ Ranking da Resenha','ranking()','link')}<p>Próximo narrador · ${esc(g.p[(g.narrator+1)%g.p.length].name)}</p>${host&&g.p.length>1?button('Próximo caso','beginCase()','primary'):'<small>Aguardando a turma e o anfitrião.</small>'}`
  }else if(reader){
  tools=`<p>Leia o caso na call. Responda com sim, não ou irrelevante.</p><div class="solution"><small>Privado · Pause o compartilhamento de tela.</small>
  ${openSecret?'<p>'+esc(g.solution)+'</p>':''}
