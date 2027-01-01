@@ -13,20 +13,25 @@ export function score(c){
 const random=n=>Math.floor(crypto.getRandomValues(new Uint32Array(1))[0]/4294967296*n)
 export const code=()=>Array.from({length:7},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[random(32)]).join('')
 const requireOk=(ok,msg='Jogada indisponível')=>{if(!ok)throw Error(msg)}
-function add(g,id,name,bot=false){
- requireOk(g.p.length<6,'Mesa cheia')
+function checkedPhoto(value){
+ if(!value)return ''
+ requireOk(typeof value==='string'&&value.length<=20000&&/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+={0,2}$/.test(value),'Escolha outra foto')
+ return value
+}
+function add(g,id,name,bot=false,photo=''){
+ requireOk(g.p.length<7,'Mesa cheia')
  name=String(name||'').trim().slice(0,15)||'Visitante'
  requireOk(!g.p.some(p=>p.name===name),'Escolha outro apelido')
- g.p.push({id,name,bot,chips:g.cfg.stack,h:[],bet:0,total:0,out:true})
+ g.p.push({id,name,bot,photo:checkedPhoto(photo),chips:g.cfg.stack,h:[],bet:0,total:0,out:true})
 }
 export function create(id,d){
  let g={cfg:{stack:1000,sb:10,bb:20,seconds:45},p:[],mode:d.mode==='magic',hand:0,board:[],log:[],dealer:-1,stage:'Sala',turn:-1,version:0}
- add(g,id,d.name)
+ add(g,id,d.name,false,d.photo)
  if(d.solo){for(let i=0;i<3;i++)bot(g);start(g)}
  return g
 }
 function bot(g){
- let n=['Lua','Max','Zig','Nina','Rex','Bia','Tom'].find(n=>!g.p.some(p=>p.name===n))
+ let n=['Lua','Max','Zig','Nina','Rex','Bia','Tom','Jo'].find(n=>!g.p.some(p=>p.name===n))
  add(g,crypto.randomUUID(),n,true)
 }
 const live=p=>!p.out,active=p=>live(p)&&p.chips>0
@@ -100,10 +105,11 @@ function play(g,p,d){
 function clock(g){g.due=Date.now()+1200;g.deadline=Date.now()+g.cfg.seconds*1000}
 export function processMove(g,id,d){
  let me=g.p.find(p=>p.id===id),host=me===g.p[0],idle=g.turn===-1
- if(!me){requireOk(d.op==='join','Entre novamente');requireOk(idle,'Mão em andamento. Entre no intervalo.');add(g,id,d.name)}
+ if(!me){requireOk(d.op==='join','Entre novamente');requireOk(idle,'Mão em andamento. Entre no intervalo.');add(g,id,d.name,false,d.photo)}
  else if(!idle&&!g.p[g.turn].bot&&Date.now()>=g.deadline){
  let p=g.p[g.turn];play(g,p,{op:g.high>p.bet?'fold':'call'});clock(g);return true
  }
+ else if(d.op==='photo'||(d.op==='join'&&d.photo)){me.photo=checkedPhoto(d.photo);return true}
  else if(d.op==='react'){if(!['😂','🔥','🤡','😎','💀','👏'].includes(d.emoji))return false;me.emoji=d.emoji;me.time=Date.now();return true}
  else if(d.op==='tick'){
  let p=g.p[g.turn];if(!p?.bot||Date.now()<g.due)return false

@@ -13,7 +13,7 @@ assert.throws(()=>move('a','power',{n:0}))
 move('a','call');move('b','call');g.due=0;move('b','tick')
 for(let k=0;k<400;k++){
  g=create('a',{name:'A',mode:'magic'})
- let n=2+k%5
+ let n=2+k%6
  for(let j=1;j<n;j++)move('a','bot')
  for(let p of g.p)p.chips=Math.ceil(Math.random()*1000)
  let sum=g.p.reduce((s,p)=>s+p.chips,0)
@@ -43,7 +43,7 @@ const {default:worker}=await import('./dist/server/index.js')
 let room,rev
 async function post(id,op,data={}){
  const res=await worker.fetch(new Request('https://example.org/api',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({id,room,op,version:rev,...data})}),{DB})
- let x=await res.json();assert(!x.error,x.error);room=x.room;rev=x.version;return x
+ let x=await res.json();assert(!x.error,x.error);room=x.room??room;rev=x.version??rev;return x
 }
 let one=crypto.randomUUID(),two=crypto.randomUUID()
 await post(one,'create',{name:'A'})
@@ -71,3 +71,25 @@ for(let n=0;n<=8;n++){
  g.deadline=0;move('a','tick');assert(g.turn===-1||g.board.length)
 }
 console.log('OK: lobby, privacy, highlights, timers and powers')
+
+const pic='data:image/jpeg;base64,/9j/2Q=='
+await post(one,'create',{name:'Host',photo:pic})
+let guest=await post(two,'join',{name:'Visitante'})
+assert.equal(guest.p[0].photo,pic)
+await post(one,'photo',{photo:''})
+assert.equal((await post(two,'poll')).p[0].photo,'')
+await assert.rejects(post(two,'photo',{photo:'data:text/html,<b>no</b>'}))
+for(let n=0;n<5;n++)await post(one,'bot')
+await assert.rejects(post(one,'bot'))
+assert.equal((await post(one,'start')).p.length,7)
+assert.equal((await post(two,'tick')).same,true)
+console.log('OK: seven seats, avatar validation, sharing and removal')
+
+await assert.rejects(post(two,'album',{pic}))
+await post(one,'album',{pic})
+assert.equal((await post(two,'memory')).pic,pic)
+await assert.rejects(post(crypto.randomUUID(),'memory'))
+await post(one,'album',{pic:''})
+assert.equal((await post(two,'memory')).pic,'')
+console.log('OK: host-only album, member visibility and removal')
+
